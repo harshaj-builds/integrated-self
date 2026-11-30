@@ -1,0 +1,29 @@
+# Integrated Self
+
+Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep building but is not polished.
+
+## Sources of truth
+
+- `docs/spec.md` is the source of truth for every scoring rule and number. Never invent or tweak a threshold, cap, weight or formula; if the spec is silent, ask.
+- `docs/mockups/*.png` are the source of truth for layout and copy. Build each screen from its mockup.
+- Never invent copy. Every user-facing string must come from a mockup or the spec. If a string is missing, ask.
+
+## UI rules
+
+- Every tap target is at least 44pt (`minTapTarget` in `src/theme.ts`).
+- Text contrast is at least 4.5:1 against its background.
+- No em dashes in UI copy.
+- Use tokens from `src/theme.ts`; do not hard-code colours or fonts. Headings use Source Serif 4, body uses Inter.
+
+## Layout
+
+- `app/` routes (Expo Router). `(onboarding)`, `(tabs)` (today, wheel, reflect, progress), and root modals: experiment, log-try, reset, check-in, test, settings.
+- `src/theme.ts` design tokens. `src/components/` shared components.
+- `ios/` and `android/` are generated (CNG). Configure native behaviour through `app.json` and config plugins, never by hand.
+
+## Commands
+
+- `npx expo install <pkg>` to add packages (picks SDK-compatible versions).
+- `npm run typecheck` before calling anything done.
+- `npm start` runs Metro for the development build.
+- `npm run build:dev:ios` builds the development client with EAS.

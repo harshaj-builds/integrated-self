@@ -1,0 +1,352 @@
+# Integrated Self: scoring and focus-selection spec
+
+Nov 25, 2026 · @Zara
+
+## Purpose and scope
+
+Tests set a function's score, weekly check-ins nudge it up a little, and nothing else moves it. A stage changes only when two readings in a row agree. Everything below implements those two rules.
+
+This spec covers how answers become scores, stages, the wheel, the weekly focus and the Progress numbers in the v2 mockups. It does not cover item wording, experiment copy or the AI read in Reflect, except to say what each may and may not change.
+
+Four rules hold everywhere:
+
+- Tests (and the onboarding baseline) set the score
+- Weekly check-ins add small, capped, positive nudges
+- Logged tries and AI reads never change a score
+- A stage changes only after two agreeing readings, never on one
+
+## Core model
+
+Every user has all eight functions, ordered into eight stack positions by their type, and each function sits on a 0 to 5 score scale split into five stages.
+
+### Functions
+
+| Code | Name | Code | Name |
+| --- | --- | --- | --- |
+| Ti | Analysis | Te | Organizing |
+| Fi | Values | Fe | Connection |
+| Ni | Insight | Ne | Possibilities |
+| Si | Experience | Se | Presence |
+
+### Stack positions
+
+Positions 1 to 4 are the main four. Positions 5 to 8 repeat positions 1 to 4 with the attitude flipped (Ti becomes Te, Ne becomes Ni), in the same order.
+
+| Position | Role name | Group |
+| --- | --- | --- |
+| 1 | Home base | Main four |
+| 2 | Helper | Main four |
+| 3 | Backup | Main four |
+| 4 | Growth edge | Main four |
+| 5 | Counterweight | Outside four |
+| 6 | Inner critic | Outside four |
+| 7 | Blind spot | Outside four |
+| 8 | Deep reserve | Outside four |
+
+### Stack lookup for all 16 types
+
+| Type | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| INTJ | Ni | Te | Fi | Se | Ne | Ti | Fe | Si |
+| INTP | Ti | Ne | Si | Fe | Te | Ni | Se | Fi |
+| ENTJ | Te | Ni | Se | Fi | Ti | Ne | Si | Fe |
+| ENTP | Ne | Ti | Fe | Si | Ni | Te | Fi | Se |
+| INFJ | Ni | Fe | Ti | Se | Ne | Fi | Te | Si |
+| INFP | Fi | Ne | Si | Te | Fe | Ni | Se | Ti |
+| ENFJ | Fe | Ni | Se | Ti | Fi | Ne | Si | Te |
+| ENFP | Ne | Fi | Te | Si | Ni | Fe | Ti | Se |
+| ISTJ | Si | Te | Fi | Ne | Se | Ti | Fe | Ni |
+| ISFJ | Si | Fe | Ti | Ne | Se | Fi | Te | Ni |
+| ESTJ | Te | Si | Ne | Fi | Ti | Se | Ni | Fe |
+| ESFJ | Fe | Si | Ne | Ti | Fi | Se | Ni | Te |
+| ISTP | Ti | Se | Ni | Fe | Te | Si | Ne | Fi |
+| ISFP | Fi | Se | Ni | Te | Fe | Si | Ne | Ti |
+| ESTP | Se | Ti | Fe | Ni | Si | Te | Fi | Ne |
+| ESFP | Se | Fi | Te | Ni | Si | Fe | Ti | Ne |
+
+### Stages
+
+Each stage is one point of the score scale and is defined by when the person notices the function at work, which is what test items ask about.
+
+| Stage | Number | Score band | What it means |
+| --- | --- | --- | --- |
+| Unaware | 1 | 0.0 to under 1.0 | Rarely notices it at all |
+| Noticing | 2 | 1.0 to under 2.0 | Catches it afterward, not during |
+| Practicing | 3 | 2.0 to under 3.0 | Catches it in the moment, some of the time |
+| Comfortable | 4 | 3.0 to under 4.0 | Uses it on purpose when it fits |
+| Integrated | 5 | 4.0 to 5.0 | Reaches for it without effort |
+
+A function with no test or baseline reading is **not measured**. That is a separate state, never stage 1.
+
+## Inputs and data model
+
+Raw answers are stored once and never edited; scores and stages are derived from them, so any rule here can be re-run over history.
+
+| Table | Key fields | Written by |
+| --- | --- | --- |
+| users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days | Onboarding, Settings |
+| items | id, function, kind (baseline, test, checkin, peer), stem, options with level per option, active, bank\_version | Content team |
+| responses | id, user\_id, item\_id, value, session\_id, source, created\_at | Baseline, tests, check-ins |
+| readings | id, user\_id, function, source (baseline, test, checkin), score, standard\_error, created\_at | Scoring job after each session |
+| function\_state | user\_id, function, test\_score, nudge\_total, score, stage, pending\_stage, pending\_count, measured, last\_test\_at | Scoring job |
+| focus | user\_id, function, phase, started\_at, set\_by (system, user) | Focus job |
+| experiments | id, function, stage, unlock\_stage, text, steps, tags | Content team |
+| assignments | id, user\_id, experiment\_id, start\_date, length\_days, status | Today, Library, Week summary |
+| tries | id, assignment\_id, feel (awkward, okay, good), note, created\_at | Log a try |
+| no\_moment\_events | id, assignment\_id, date | "No moment yet" button |
+| resets | id, user\_id, started\_at, completed\_steps, caught (early, partway, after), followup (yes, little, no, null) | Stress reset, 1-hour follow-up |
+| moments | id, user\_id, text, kind, ai\_read, fit\_feedback, created\_at | Reflect |
+| peer\_invites, peer\_responses | invite: id, user\_id, relationship, expires\_at, active. response: invite\_id, item\_id, value | Invite, web form |
+
+Notes:
+
+- `score` in function\_state is a cache of test\_score plus nudge\_total; recompute it, never write it by hand
+- `tries`, `no_moment_events`, `moments` and `peer_responses` have no path into `readings` in v1
+- Every client write carries an idempotency key so offline queues can replay safely
+
+## Test and baseline scoring
+
+A test score is the mean of 12 timing answers, each worth the midpoint of the stage it describes, so a person who picks "later, when I think back" every time scores 1.5, the middle of Noticing.
+
+### Answer scale
+
+Every test and baseline item uses the same five timing options. Each option maps to the middle of one stage.
+
+| Option | Stage it describes | Item value |
+| --- | --- | --- |
+| I usually do not notice | Unaware | 0.5 |
+| Later, when I think back | Noticing | 1.5 |
+| By the end of the conversation | Practicing | 2.5 |
+| While it is happening | Comfortable | 3.5 |
+| Early, and I adjust as I go | Integrated | 4.5 |
+
+### Item bank
+
+- At least 24 items per function, so a retake draws 12 with at most 4 repeats from the last test
+- Each item names a concrete situation where that one function shows up ("someone in a group goes quiet")
+- Items are tagged by function only; no item scores two functions
+- Option order stays fixed (it is an ordered scale); item order is shuffled per session
+
+### Test score
+
+For function f with n answered items:
+
+```latex
+T_f = \frac{1}{n} \sum_{i=1}^{n} v_i \qquad SE_f = \frac{s_v}{\sqrt{n}}
+```
+
+v is each item's value and s is their standard deviation. A test needs at least 10 of 12 items answered to count; fewer is saved as a partial session and resumes from "Save for later".
+
+### Baseline
+
+The onboarding baseline is 12 items: 3 for each of the main four. It produces a starting T for those four with a wider standard error. The outside four stay not measured until their own test.
+
+### What a new test does
+
+- Replaces T for that function
+- Resets that function's nudge\_total to 0
+- Writes one reading, which then goes through the stage rule below
+
+## Weekly check-in nudges
+
+Each check-in pick adds 0.03 to one function, capped at 0.06 a week and 0.5 between tests, so check-ins alone can move a score at most half a stage.
+
+### Format
+
+- 3 questions a week, each a recent situation with 8 options, one per function
+- "Select all that apply"; zero picks is a valid answer
+- Option order shuffled per question; function tags never shown to the user
+- Questions drawn from a bank of at least 30, with no repeat within 8 weeks
+
+### Nudge math
+
+```latex
+N_f = \min\left(0.5,\ \sum_{w} \min(0.06,\ 0.03 \times k_{f,w})\right) \qquad S_f = \min(5,\ T_f + N_f)
+```
+
+k is the number of times function f was picked in week w. S is the score shown on the wheel and used for stages.
+
+### Rules
+
+- Nudges are never negative; skipping an option or a whole check-in changes nothing
+- A pick on a not-measured function is stored but adds no score; it can be used later to suggest which test to take
+- Nudges do not decay with time; they reset to 0 when that function is next tested
+- A completed check-in writes one reading per function whose S changed, which goes through the stage rule
+- Why picks never subtract: a zero-sum format would push other functions down whenever one is picked, which fights the goal of growing all eight
+
+## Stage assignment
+
+A stage moves only when two readings at least 7 days apart both land clearly inside the same new band, 0.1 past its edge; one reading never moves it.
+
+### Definitions
+
+- **Raw stage** of a reading: the band its score S falls in
+- **Clear**: S is at least 0.1 past the band edge in the direction of travel (above 2.1 to count as Practicing from below; under 1.9 to count as Noticing from above)
+- **Pending**: a first clear reading of a new stage, waiting for a second
+
+### Rule
+
+```
+on new reading r for function f:
+  if not f.measured:
+      f.stage = raw_stage(r); f.measured = true      # first reading sets the stage
+      return
+  if raw_stage(r) == f.stage or not clear(r):
+      f.pending_stage = null                         # back inside or on the edge: cancel
+      return
+  if f.pending_stage == raw_stage(r):
+      if days_since(f.pending_at) >= 7:
+          f.stage = raw_stage(r)                     # second agreeing reading: move
+          f.pending_stage = null
+      return                                         # agrees but too soon: keep waiting
+  f.pending_stage = raw_stage(r); f.pending_at = r.created_at
+```
+
+### Behaviour
+
+- Moves can be up or down, one band per change; a jump of two bands needs two moves
+- A pending move is invisible to the user except on the test result, which says "your stage moves when the next reading agrees"
+- Down moves use gentle copy ("Fe has dipped back to Noticing; that is common under stress") and never trigger a notification
+
+### Example
+
+Fe sits at Noticing. A check-in on Nov 30 brings S to 2.04: not clear, nothing happens. A test on Dec 11 gives S = 2.2: clear, so Practicing becomes pending. A check-in on Dec 20 keeps S at 2.23: second agreeing reading 9 days later, so Fe moves to Practicing.
+
+## Wheel display
+
+The wheel plots each measured function's score S as a distance from the centre, with the five stage rings as bands, and never draws a guessed point for a function that has not been measured.
+
+- **Axis order**, clockwise from the top: Ne, Ni, Te, Ti, Si, Se, Fi, Fe. Each function sits opposite its partner (Ti across from Fe, Ne from Si, Te from Fi, Ni from Se)
+- **Radius** in the 340 unit drawing: r = 10 + 24 × S. The rings at r = 34, 58, 82, 106 and 130 are the stage edges at S = 1 to 5
+- **Measured functions**: a filled dot in the function's colour; the outline joins measured dots only, in axis order
+- **Not measured**: an open dashed circle at r = 30, left out of the outline, labelled in the secondary text colour
+- **Focus function**: an extra ring around its dot
+- **Compare toggle**: the dashed outline uses S as it stood 30 days ago, rebuilt from readings history; a function not measured then is left out of that outline
+
+### Headline under the wheel
+
+| Condition, in this order | Headline |
+| --- | --- |
+| A stage moved up in the last 14 days | "\<Name> (\<code>) reached \<Stage>" |
+| Largest 30-day rise in S is 0.2 or more | "\<Name> (\<code>) is rising" |
+| A stage moved down in the last 14 days | "\<Name> (\<code>) dipped this month" |
+| None of the above | "Holding steady" |
+
+The line under the headline names the stage and the comparison date, for example "Up within Noticing since Oct 25".
+
+## Phases and focus
+
+The focus is always the lowest-scoring function in the user's current phase, and the phase is the first one whose goal is not yet met.
+
+&#91;embedded content: focus phases · 3 phases, 3 gates\]
+
+Rules:
+
+- The phase is recomputed at each week boundary, so a main-four function that drops below Practicing pulls the user back to phase 1
+- Ties on score go to the higher position number, so the growth edge wins a tie in phase 1
+- A focus change starts with the next week's experiment, never mid-week
+- In phase 2, the Today card for a not-measured function reads "Measure Ni: 12 questions, about 3 minutes" in place of an experiment
+- Example: the INTP in the mockups has Ti at Comfortable, Ne and Si at Practicing and Fe at Noticing, so the phase is 1 and the focus is Fe
+
+## Experiment assignment and the week
+
+Each week gets one experiment for the focus function at its current stage, chosen from ones the user has not done in the last 8 weeks.
+
+### Picking the experiment
+
+1. Filter the library to the focus function and its current stage
+2. Drop any experiment assigned to this user in the last 8 weeks
+3. Prefer one never assigned; break ties by the content team's order
+4. If nothing is left, reuse the least recently assigned one
+5. Experiments with unlock\_stage above the current stage show as locked in the library and on the Practice tab
+
+### Week flow
+
+- A week runs experiment\_length\_days (default 7) from start\_date, counted in the user's timezone
+- "I tried it" writes a try; up to 3 tries a day count toward the week, extra ones are saved but not counted
+- "No moment yet" writes a no\_moment\_event and hides the prompt until tomorrow; it is not a try
+- Swapping experiments mid-week keeps the day count and the tries already logged
+- On the last day, or the first open after it, the Week summary shows tries by feel and three choices: keep for another week, take the suggested next experiment, or pick from the library
+- If the user chooses nothing within 3 days, the suggested next experiment starts automatically
+- A stage change mid-week does not swap the experiment; the new stage applies from the next week
+
+### Content needed for launch
+
+At least 3 experiments for each function at each stage: 8 × 5 × 3 = 120. Each needs a one-line framing per stack position (the same Fe experiment reads differently as someone's home base than as their growth edge).
+
+## Progress metrics
+
+Every number on Progress comes from one stored answer type and is hidden until there is enough data to mean something; the source line under each card names that answer.
+
+| Card | Formula | Source | Window | Show when |
+| --- | --- | --- | --- | --- |
+| You catch stress sooner | Resets answered "Early" among the last 5 answered resets; compare with the same count for resets started in the previous calendar month | resets.caught (Reset step 4) | Last 5 answered | At least 3 answered resets |
+| \<Function> score chart | Daily S for the focus function; test readings as diamond markers; y-axis labelled with stage bands | readings | 8 weeks | At least 2 readings |
+| Your resets help | Follow-ups answered "Yes" or "A little" divided by follow-ups answered | resets.followup (1-hour check) | 30 days | At least 3 answered follow-ups |
+| You use \<Function> on purpose | Tries on the focus function's experiments, and how many felt okay or good | tries.feel | 30 days | At least 2 tries |
+| Outside view | Mean peer answer per item, shown only as a combined value | peer\_responses | All time | At least 2 people responded |
+
+Rules:
+
+- A card below its threshold is hidden, never shown as zero
+- Comparisons ("Was 1 of 5 in October") appear only when the comparison period also meets the threshold
+- Peer answers are shown beside the user's own reading and never feed S in v1
+
+## Edge cases
+
+| Situation | Behaviour |
+| --- | --- |
+| User changes type | Readings and scores stay with each function; positions, roles, phase and focus are recomputed; the wheel history gets a "type changed" marker. Confirm before saving, since the whole app reframes |
+| Type came from the quick finder | Same as a picked type. If tests later put a different function at the top of the main four for 2 tests in a row, suggest the matching type once, never switch silently |
+| No test for 60 days or more | Keep the score; show "Last tested 9 weeks ago" and suggest a retest. Scores never decay on their own |
+| Retest within 21 days | Allowed. The reading counts, but it can only be the second agreeing reading if it is 7 or more days after the first |
+| Test lower than score with nudges | Nudges reset with the new test as usual; the stage rule decides whether a down move becomes pending |
+| Skipped check-ins | No effect on scores; no streak messages |
+| Test abandoned midway | Saved as partial; resumes from Save for later; expires after 7 days with no reading written |
+| Offline | Tries, check-ins and reset answers queue on the device and sync with idempotency keys; AI reads wait for a connection (Error state screen) |
+| Timezone change | Day counts follow the device timezone at the time of each write; a week never ends early because of travel |
+| Delete account | Hard delete of every table above within 30 days, including peer responses about the user |
+
+## Tunable parameters and open decisions
+
+Every number in this spec is a starting value to tune after the beta, so keep them in server config, not in app code.
+
+| Parameter | Default | Used in |
+| --- | --- | --- |
+| Items per test | 12 (at least 10 answered) | Test scoring |
+| Item bank size per function | 24 or more | Test scoring |
+| Baseline items | 12 (3 per main function) | Baseline |
+| Nudge per pick | 0.03 | Check-ins |
+| Weekly nudge cap per function | 0.06 | Check-ins |
+| Total nudge cap between tests | 0.5 | Check-ins |
+| Clear margin past a band edge | 0.1 | Stage rule |
+| Days between agreeing readings | 7 | Stage rule |
+| Phase 1 target | Stage 3 (Practicing) | Focus |
+| Phase 2 target | Stage 2 (Noticing) | Focus |
+| Integrated target | Stage 4 (Comfortable) for all eight | Focus |
+| Minimum days on one focus | 14 | Focus |
+| Experiment length | 7 days | Week flow |
+| Counted tries per day | 3 | Week flow |
+| Experiment repeat window | 8 weeks | Experiment pick |
+| Suggested retest gap | 21 days | Function detail |
+| Stale test warning | 60 days | Function detail |
+
+### Open decisions
+
+- [ ] Should the outside view ever feed scores, or stay a separate comparison for good
+- [ ] Is "Comfortable for all eight" the right bar for Integrated, or should the main four need stage 5
+- [ ] Should users be able to pick their own focus, and if so does it bypass the 14-day minimum
+- [ ] Final names for the outside four's roles (Counterweight, Inner critic, Blind spot, Deep reserve)
+- [ ] Minimum age: the mockups assume 18
+
+## Validation before launch
+
+None of the numbers above are proven yet; a pilot of the item bank and a simulation of the stage rule should come before any score is shown to real users.
+
+1. **Item pilot.** Run every test item with a few hundred people. Drop items that most people answer the same way, or that do not track the rest of their function's items. Aim for the conventional internal-consistency bar (Cronbach's alpha of about 0.70 or higher per function)
+2. **Retest check.** Retest part of the pilot group after 2 weeks with no practice in between. Scores should mostly hold (a correlation of about 0.70 or higher is the usual target). Use the spread of the changes to set the clear margin, so ordinary noise rarely crosses it
+3. **Stage rule simulation.** Replay pilot data through the stage rule and count how often stages flip back within a month. Tune the margin and the 7-day gap until flip-backs are rare
+4. **Wheel comprehension.** Show the Wheel screen to 5 to 8 people of different types; each should be able to say which function is lowest and what an open circle means without help
+5. **Beta metrics.** Track first-week experiment completion, check-in completion, users still active at day 7 and day 30, and the share of tests whose result users rate as fitting
+
+Until steps 1 to 3 are done, label the app's readings as early estimates on the test result screen.

@@ -1,6 +1,9 @@
 import { Redirect } from 'expo-router';
+import { useAuth } from '@/auth';
 
-// TODO: route to (onboarding) until the user has a type and baseline.
+// Signed out: go to the account step (earlier onboarding steps are not built yet).
 export default function Index() {
-  return <Redirect href="/today" />;
+  const { session, loading } = useAuth();
+  if (loading) return null;
+  return <Redirect href={session ? '/today' : '/save-progress'} />;
 }

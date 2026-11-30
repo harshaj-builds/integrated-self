@@ -13,7 +13,8 @@
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.integratedself.app",
@@ -27,6 +28,7 @@
     "plugins": [
       "expo-router",
       "expo-dev-client",
+      "expo-apple-authentication",
       "expo-status-bar",
       "expo-font",
       [
@@ -34,7 +36,16 @@
         {
           "backgroundColor": "#F1EEF8"
         }
-      ]
+      ],
+      "expo-localization",
+      "expo-web-browser",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.723172086359-0m0u41qi59710pnek5jpvip0j9lkf50i"
+        }
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true

@@ -12,6 +12,10 @@ export const colors = {
   text: '#1F1A3D',
   textSecondary: '#5E5873',
   onPrimary: '#FFFFFF',
+  /** Destructive actions (Delete account in docs/mockups). Same hue as Se. */
+  danger: '#A8301A',
+  /** Apple button fill on docs/mockups/Save your progress.png. */
+  appleButton: '#1F1A3D',
 } as const;
 
 export const functionCodes = ['Ti', 'Ne', 'Si', 'Fe', 'Te', 'Ni', 'Se', 'Fi'] as const;

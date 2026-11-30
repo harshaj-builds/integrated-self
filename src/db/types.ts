@@ -1,0 +1,801 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      apple_tokens: {
+        Row: {
+          created_at: string
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assignments: {
+        Row: {
+          created_at: string
+          experiment_id: string
+          id: string
+          idempotency_key: string
+          length_days: number
+          start_date: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          experiment_id: string
+          id?: string
+          idempotency_key?: string
+          length_days?: number
+          start_date: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          experiment_id?: string
+          id?: string
+          idempotency_key?: string
+          length_days?: number
+          start_date?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "experiments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      experiments: {
+        Row: {
+          created_at: string
+          function: Database["public"]["Enums"]["function_code"]
+          id: string
+          stage: number
+          steps: Json
+          tags: string[]
+          text: string
+          unlock_stage: number | null
+        }
+        Insert: {
+          created_at?: string
+          function: Database["public"]["Enums"]["function_code"]
+          id?: string
+          stage: number
+          steps?: Json
+          tags?: string[]
+          text: string
+          unlock_stage?: number | null
+        }
+        Update: {
+          created_at?: string
+          function?: Database["public"]["Enums"]["function_code"]
+          id?: string
+          stage?: number
+          steps?: Json
+          tags?: string[]
+          text?: string
+          unlock_stage?: number | null
+        }
+        Relationships: []
+      }
+      focus: {
+        Row: {
+          created_at: string
+          function: Database["public"]["Enums"]["function_code"]
+          id: string
+          phase: number
+          set_by: Database["public"]["Enums"]["focus_set_by"]
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          function: Database["public"]["Enums"]["function_code"]
+          id?: string
+          phase: number
+          set_by?: Database["public"]["Enums"]["focus_set_by"]
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          function?: Database["public"]["Enums"]["function_code"]
+          id?: string
+          phase?: number
+          set_by?: Database["public"]["Enums"]["focus_set_by"]
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focus_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      function_state: {
+        Row: {
+          created_at: string
+          function: Database["public"]["Enums"]["function_code"]
+          last_test_at: string | null
+          measured: boolean
+          nudge_total: number
+          pending_at: string | null
+          pending_count: number
+          pending_stage: number | null
+          score: number | null
+          stage: number | null
+          test_score: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          function: Database["public"]["Enums"]["function_code"]
+          last_test_at?: string | null
+          measured?: boolean
+          nudge_total?: number
+          pending_at?: string | null
+          pending_count?: number
+          pending_stage?: number | null
+          score?: number | null
+          stage?: number | null
+          test_score?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          function?: Database["public"]["Enums"]["function_code"]
+          last_test_at?: string | null
+          measured?: boolean
+          nudge_total?: number
+          pending_at?: string | null
+          pending_count?: number
+          pending_stage?: number | null
+          score?: number | null
+          stage?: number | null
+          test_score?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "function_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      items: {
+        Row: {
+          active: boolean
+          bank_version: number
+          created_at: string
+          function: Database["public"]["Enums"]["function_code"]
+          id: string
+          kind: Database["public"]["Enums"]["item_kind"]
+          options: Json
+          stem: string
+        }
+        Insert: {
+          active?: boolean
+          bank_version?: number
+          created_at?: string
+          function: Database["public"]["Enums"]["function_code"]
+          id?: string
+          kind: Database["public"]["Enums"]["item_kind"]
+          options: Json
+          stem: string
+        }
+        Update: {
+          active?: boolean
+          bank_version?: number
+          created_at?: string
+          function?: Database["public"]["Enums"]["function_code"]
+          id?: string
+          kind?: Database["public"]["Enums"]["item_kind"]
+          options?: Json
+          stem?: string
+        }
+        Relationships: []
+      }
+      moments: {
+        Row: {
+          ai_read: string | null
+          created_at: string
+          fit_feedback: string | null
+          id: string
+          idempotency_key: string
+          kind: string | null
+          text: string
+          user_id: string
+        }
+        Insert: {
+          ai_read?: string | null
+          created_at?: string
+          fit_feedback?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string | null
+          text: string
+          user_id: string
+        }
+        Update: {
+          ai_read?: string | null
+          created_at?: string
+          fit_feedback?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string | null
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      no_moment_events: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          date: string
+          id: string
+          idempotency_key: string
+          user_id: string
+        }
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          date: string
+          id?: string
+          idempotency_key?: string
+          user_id: string
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          date?: string
+          id?: string
+          idempotency_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "no_moment_events_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_moment_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peer_invites: {
+        Row: {
+          active: boolean
+          created_at: string
+          expires_at: string
+          id: string
+          relationship: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          relationship?: string | null
+          token?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          relationship?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peer_invites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peer_responses: {
+        Row: {
+          created_at: string
+          id: string
+          invite_id: string
+          item_id: string
+          respondent_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invite_id: string
+          item_id: string
+          respondent_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invite_id?: string
+          item_id?: string
+          respondent_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peer_responses_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "peer_invites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peer_responses_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      readings: {
+        Row: {
+          created_at: string
+          function: Database["public"]["Enums"]["function_code"]
+          id: string
+          idempotency_key: string
+          score: number
+          source: Database["public"]["Enums"]["reading_source"]
+          standard_error: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          function: Database["public"]["Enums"]["function_code"]
+          id?: string
+          idempotency_key?: string
+          score: number
+          source: Database["public"]["Enums"]["reading_source"]
+          standard_error?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          function?: Database["public"]["Enums"]["function_code"]
+          id?: string
+          idempotency_key?: string
+          score?: number
+          source?: Database["public"]["Enums"]["reading_source"]
+          standard_error?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "readings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resets: {
+        Row: {
+          caught: Database["public"]["Enums"]["reset_caught"] | null
+          completed_steps: number
+          created_at: string
+          followup: Database["public"]["Enums"]["reset_followup"] | null
+          id: string
+          idempotency_key: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          caught?: Database["public"]["Enums"]["reset_caught"] | null
+          completed_steps?: number
+          created_at?: string
+          followup?: Database["public"]["Enums"]["reset_followup"] | null
+          id?: string
+          idempotency_key?: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          caught?: Database["public"]["Enums"]["reset_caught"] | null
+          completed_steps?: number
+          created_at?: string
+          followup?: Database["public"]["Enums"]["reset_followup"] | null
+          id?: string
+          idempotency_key?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      responses: {
+        Row: {
+          created_at: string
+          id: string
+          idempotency_key: string
+          item_id: string
+          session_id: string
+          source: Database["public"]["Enums"]["reading_source"]
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          item_id: string
+          session_id: string
+          source: Database["public"]["Enums"]["reading_source"]
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          item_id?: string
+          session_id?: string
+          source?: Database["public"]["Enums"]["reading_source"]
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responses_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "responses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tries: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          feel: Database["public"]["Enums"]["try_feel"]
+          id: string
+          idempotency_key: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          feel: Database["public"]["Enums"]["try_feel"]
+          id?: string
+          idempotency_key?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          feel?: Database["public"]["Enums"]["try_feel"]
+          id?: string
+          idempotency_key?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tries_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          created_at: string
+          experiment_length_days: number
+          followup_enabled: boolean
+          id: string
+          name: string | null
+          reminder_time: string
+          timezone: string
+          type: string | null
+          type_set_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          experiment_length_days?: number
+          followup_enabled?: boolean
+          id: string
+          name?: string | null
+          reminder_time?: string
+          timezone?: string
+          type?: string | null
+          type_set_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          experiment_length_days?: number
+          followup_enabled?: boolean
+          id?: string
+          name?: string | null
+          reminder_time?: string
+          timezone?: string
+          type?: string | null
+          type_set_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      peer_outside_view: {
+        Row: {
+          function: Database["public"]["Enums"]["function_code"] | null
+          item_id: string | null
+          mean_value: number | null
+          respondents: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peer_invites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peer_responses_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      focus_set_by: "system" | "user"
+      function_code: "Ti" | "Te" | "Fi" | "Fe" | "Ni" | "Ne" | "Si" | "Se"
+      item_kind: "baseline" | "test" | "checkin" | "peer"
+      reading_source: "baseline" | "test" | "checkin"
+      reset_caught: "early" | "partway" | "after"
+      reset_followup: "yes" | "little" | "no"
+      try_feel: "awkward" | "okay" | "good"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      focus_set_by: ["system", "user"],
+      function_code: ["Ti", "Te", "Fi", "Fe", "Ni", "Ne", "Si", "Se"],
+      item_kind: ["baseline", "test", "checkin", "peer"],
+      reading_source: ["baseline", "test", "checkin"],
+      reset_caught: ["early", "partway", "after"],
+      reset_followup: ["yes", "little", "no"],
+      try_feel: ["awkward", "okay", "good"],
+    },
+  },
+} as const

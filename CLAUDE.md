@@ -27,3 +27,10 @@ Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep bu
 - `npm run typecheck` before calling anything done.
 - `npm start` runs Metro for the development build.
 - `npm run build:dev:ios` builds the development client with EAS.
+
+## Backend (Supabase)
+
+- Schema and RLS live in `supabase/migrations`; push with `supabase db push --remote`. Never edit the remote schema by hand.
+- Clients use only the publishable key (`.env`). The secret key lives in `supabase/.env.local` and Edge Functions only. Never import it into app code.
+- Edge Functions: apple-exchange, delete-account, export-data, peer-submit. Deploy with `supabase functions deploy <name> --use-api --no-verify-jwt` (each function checks the caller itself).
+- After any migration: `npm run db:types`, then `npm run test:rls` must pass.

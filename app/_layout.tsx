@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AuthProvider } from '@/auth';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,7 +28,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" />
@@ -38,7 +39,9 @@ export default function RootLayout() {
         <Stack.Screen name="check-in" options={modal} />
         <Stack.Screen name="test" options={modal} />
         <Stack.Screen name="settings" options={modal} />
+        <Stack.Screen name="delete-account" options={modal} />
+        <Stack.Screen name="auth/callback" />
       </Stack>
-    </>
+    </AuthProvider>
   );
 }

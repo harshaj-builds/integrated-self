@@ -34,3 +34,10 @@ Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep bu
 - Clients use only the publishable key (`.env`). The secret key lives in `supabase/.env.local` and Edge Functions only. Never import it into app code.
 - Edge Functions: apple-exchange, delete-account, export-data, peer-submit. Deploy with `supabase functions deploy <name> --use-api --no-verify-jwt` (each function checks the caller itself).
 - After any migration: `npm run db:types`, then `npm run test:rls` must pass.
+
+## Scoring engine
+
+- `src/engine/` is pure TypeScript (no I/O except `loadConfig`, which takes an injected client). It is the only implementation of the spec's rules; the `score-session` Edge Function imports it directly. Never duplicate a rule elsewhere.
+- Every number lives in `public.app_config` (seeded from `FALLBACK_CONFIG` in `src/engine/config.ts`; a test keeps them identical). Change numbers on the server, not in code.
+- Imports inside `src/engine` use explicit `.ts` extensions so Deno can bundle them.
+- `npm test` (Vitest) must pass; after backend changes also `npm run test:rls` and `npm run test:e2e`.

@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_config: {
+        Row: {
+          id: number
+          updated_at: string
+          values: Json
+        }
+        Insert: {
+          id?: number
+          updated_at?: string
+          values: Json
+        }
+        Update: {
+          id?: number
+          updated_at?: string
+          values?: Json
+        }
+        Relationships: []
+      }
       apple_tokens: {
         Row: {
           created_at: string
@@ -91,6 +109,7 @@ export type Database = {
           created_at: string
           function: Database["public"]["Enums"]["function_code"]
           id: string
+          sort_order: number
           stage: number
           steps: Json
           tags: string[]
@@ -101,6 +120,7 @@ export type Database = {
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
           id?: string
+          sort_order?: number
           stage: number
           steps?: Json
           tags?: string[]
@@ -111,6 +131,7 @@ export type Database = {
           created_at?: string
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
+          sort_order?: number
           stage?: number
           steps?: Json
           tags?: string[]
@@ -416,6 +437,7 @@ export type Database = {
           id: string
           idempotency_key: string
           score: number
+          session_id: string | null
           source: Database["public"]["Enums"]["reading_source"]
           standard_error: number | null
           user_id: string
@@ -426,6 +448,7 @@ export type Database = {
           id?: string
           idempotency_key?: string
           score: number
+          session_id?: string | null
           source: Database["public"]["Enums"]["reading_source"]
           standard_error?: number | null
           user_id: string
@@ -436,6 +459,7 @@ export type Database = {
           id?: string
           idempotency_key?: string
           score?: number
+          session_id?: string | null
           source?: Database["public"]["Enums"]["reading_source"]
           standard_error?: number | null
           user_id?: string
@@ -546,6 +570,7 @@ export type Database = {
           feel: Database["public"]["Enums"]["try_feel"]
           id: string
           idempotency_key: string
+          local_date: string
           note: string | null
           user_id: string
         }
@@ -555,6 +580,7 @@ export type Database = {
           feel: Database["public"]["Enums"]["try_feel"]
           id?: string
           idempotency_key?: string
+          local_date?: string
           note?: string | null
           user_id: string
         }
@@ -564,6 +590,7 @@ export type Database = {
           feel?: Database["public"]["Enums"]["try_feel"]
           id?: string
           idempotency_key?: string
+          local_date?: string
           note?: string | null
           user_id?: string
         }
@@ -595,6 +622,8 @@ export type Database = {
           timezone: string
           type: string | null
           type_set_at: string | null
+          type_source: string
+          type_suggested_at: string | null
           updated_at: string
         }
         Insert: {
@@ -607,6 +636,8 @@ export type Database = {
           timezone?: string
           type?: string | null
           type_set_at?: string | null
+          type_source?: string
+          type_suggested_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -619,6 +650,8 @@ export type Database = {
           timezone?: string
           type?: string | null
           type_set_at?: string | null
+          type_source?: string
+          type_suggested_at?: string | null
           updated_at?: string
         }
         Relationships: []

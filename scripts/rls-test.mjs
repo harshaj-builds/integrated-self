@@ -194,6 +194,14 @@ async function main() {
     check('client insert into peer_responses is denied', !!r.error, errMsg(r));
   }
   {
+    const rpc = await A.client.rpc('apply_scoring', { p_user: B.id, p_session: randomUUID(), p_readings: [], p_states: [], p_focus: null });
+    check('client cannot call apply_scoring (server only)', !!rpc.error, errMsg(rpc));
+    const cfgRead = await A.client.from('app_config').select('values').eq('id', 1).single();
+    check('read app_config works', !cfgRead.error && cfgRead.data?.values?.nudgePerPick === 0.03, errMsg(cfgRead));
+    const cfgWrite = await A.client.from('app_config').update({ values: {} }).eq('id', 1).select();
+    check('update app_config is rejected (read-only)', denied(cfgWrite), errMsg(cfgWrite));
+  }
+  {
     const anon = createClient(URL_, PUB, opts);
     const r = await anon.from('moments').select('*');
     check('signed-out client reads no moments', denied(r), errMsg(r));

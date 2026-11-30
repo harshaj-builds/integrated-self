@@ -1,25 +1,51 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { sendMagicLink } from '@/auth';
 import { Button, PlaceholderScreen } from '@/components';
 import { colors, fonts, radius, spacing } from '@/theme';
 
-// TODO(copy): there is no mockup for the email step. Strings below are placeholders
-// reused from "Save your progress" and must be replaced when the mockup exists.
+// No mockup exists for this step. Copy approved by the user on 2026-11-30 as interim
+// wording; replace when the mockup lands.
+const COPY = {
+  sent: 'Check your email. Tap the link on this iPhone to sign in.',
+  tooMany: 'Too many tries. Wait a few minutes and try again.',
+};
+const RESEND_SECONDS = 60;
+
+function friendlyError(e: unknown): string {
+  const err = e as { status?: number; code?: string; message?: string };
+  if (err.status === 429 || err.code === 'over_email_send_rate_limit' || err.code === 'over_request_rate_limit') {
+    return COPY.tooMany;
+  }
+  return err.message ?? String(e);
+}
+
 export default function EmailSignIn() {
   const { name } = useLocalSearchParams<{ name?: string }>();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   async function send() {
+    if (busy || wait > 0) return;
     setBusy(true);
+    setError(null);
     try {
       await sendMagicLink(email, name);
       setSent(true);
+      setWait(RESEND_SECONDS);
     } catch (e) {
-      Alert.alert((e as Error).message);
+      setSent(false);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -29,7 +55,10 @@ export default function EmailSignIn() {
     <PlaceholderScreen title="Continue with email">
       <TextInput
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(t) => {
+          setEmail(t);
+          setError(null);
+        }}
         style={styles.input}
         autoCapitalize="none"
         autoComplete="email"
@@ -38,9 +67,24 @@ export default function EmailSignIn() {
         accessibilityLabel="Email"
         placeholder="you@example.com"
         placeholderTextColor={colors.textSecondary}
+        editable={!busy}
       />
-      {sent ? <Text style={styles.sent}>{email}</Text> : null}
-      <Button label="Continue with email" onPress={send} disabled={busy || !email.includes('@')} />
+      {sent ? (
+        <Text style={styles.sent} accessibilityLiveRegion="polite">
+          {COPY.sent}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="assertive">
+          {error}
+        </Text>
+      ) : null}
+      <Button
+        label={wait > 0 ? `Continue with email (${wait})` : 'Continue with email'}
+        onPress={send}
+        disabled={busy || wait > 0 || !email.includes('@')}
+        style={busy || wait > 0 || !email.includes('@') ? { opacity: 0.5 } : undefined}
+      />
       <Button label="Back" variant="secondary" onPress={() => router.back()} />
     </PlaceholderScreen>
   );
@@ -48,8 +92,16 @@ export default function EmailSignIn() {
 
 const styles = StyleSheet.create({
   input: {
-    minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg,
-    backgroundColor: colors.card, paddingHorizontal: spacing.lg, fontFamily: fonts.body, fontSize: 17, color: colors.text,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    color: colors.text,
   },
-  sent: { fontFamily: fonts.body, fontSize: 16, color: colors.textSecondary },
+  sent: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: colors.text },
+  error: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: colors.danger },
 });

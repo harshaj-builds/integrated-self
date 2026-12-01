@@ -302,7 +302,7 @@ Each week gets one experiment for the focus function at its current stage, chose
 
 - Greeting: "Good morning," before 12:00, "Good afternoon," from 12:00, "Good evening," from 18:00 (local time), followed by the user's name
 - Path card: "Your path · Phase 1" with "N of your main 4 are at Practicing or above"; "Your path · Phase 2" with "N of your outside 4 are at Noticing or above"; "Your path · Phase 3" with "N of 8 are at Comfortable or above"; "Your path · Integrated" with "All eight are at Comfortable or above"
-- After "No moment yet", the buttons hide until tomorrow and the card reads "No moment today. That is fine."
+- After "No moment yet", the buttons hide until tomorrow and the card reads "No moment today. That is fine." This applies to the current experiment only: after a swap the new experiment shows the buttons again.
 - The check-in card ("Weekly check-in", "3 questions · about 2 minutes", Start) shows until this week's check-in is done, then hides
 - A new experiment is offered as "This week's experiment" with "Start this experiment"; it becomes active when started. Until then, Today shows the experiment with the same button
 - "Why this one" starts from the focus decision: phase 1 "\<fn> is the lowest of your main four, and you are at \<stage>."; phase 2 "\<fn> is the lowest of your outside four, and you are at \<stage>."; phase 3 "\<fn> is your lowest function, and you are at \<stage>." It continues with the experiment's framing for the function's stack position, or its `why` line when no framing is set

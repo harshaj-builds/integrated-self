@@ -142,12 +142,11 @@ export async function loadWeek(): Promise<WeekData> {
     if (error) throw error;
     current = { ...currentRow, experiment: exp as unknown as ExperimentRow };
 
-    // "No moment yet" hides the prompt for the rest of the day across a swap.
-    const weekIds = history.filter((a) => a.start_date === currentRow!.start_date && a.status !== 'proposed').map((a) => a.id);
-    if (currentRow.status === 'active' && weekIds.length) {
+    // Tries and "No moment yet" both belong to the current assignment, so a swap starts fresh.
+    if (currentRow.status === 'active') {
       const [tRes, nRes] = await Promise.all([
         supabase.from('tries').select('id, assignment_id, local_date, created_at, feel, note, idempotency_key').eq('assignment_id', currentRow.id),
-        supabase.from('no_moment_events').select('id').in('assignment_id', weekIds).eq('date', today).limit(1),
+        supabase.from('no_moment_events').select('id').eq('assignment_id', currentRow.id).eq('date', today).limit(1),
       ]);
       if (tRes.error) throw tRes.error;
       if (nRes.error) throw nRes.error;
@@ -163,7 +162,7 @@ export async function loadWeek(): Promise<WeekData> {
       ).map(({ assignmentId: _a, ...t }) => t);
       noMomentToday =
         (nRes.data ?? []).length > 0 ||
-        pending<{ assignment_id: string; date: string }>('no_moment_events').some((n) => weekIds.includes(n.assignment_id) && n.date === today);
+        pending<{ assignment_id: string; date: string }>('no_moment_events').some((n) => n.assignment_id === currentRow!.id && n.date === today);
     }
   }
 

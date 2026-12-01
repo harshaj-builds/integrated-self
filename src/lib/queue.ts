@@ -1,0 +1,68 @@
+import Storage from 'expo-sqlite/kv-store';
+import { supabase } from '@/db/client';
+
+// docs/spec.md "Edge cases: Offline": tries, no-moment taps and reset answers save on the
+// phone first and sync with idempotency keys, so replays never duplicate a row.
+
+export type QueueTable = 'tries' | 'no_moment_events' | 'resets';
+type Job = { table: QueueTable; row: Record<string, unknown> & { idempotency_key: string } };
+
+const KEY = 'write-queue';
+const listeners = new Set<() => void>();
+
+function read(): Job[] {
+  try {
+    return JSON.parse(Storage.getItemSync(KEY) ?? '[]') as Job[];
+  } catch {
+    return [];
+  }
+}
+function write(jobs: Job[]) {
+  Storage.setItemSync(KEY, JSON.stringify(jobs));
+  listeners.forEach((l) => l());
+}
+
+/** Rows still waiting to sync, for showing them before the server has them. */
+export function pending<T = Record<string, unknown>>(table: QueueTable): T[] {
+  return read().filter((j) => j.table === table).map((j) => j.row as T);
+}
+
+export function onQueueChange(fn: () => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+const isNetwork = (e: unknown) => /network|fetch|offline|timed out|failed to fetch/i.test(String((e as Error)?.message ?? e));
+
+let flushing: Promise<void> | null = null;
+
+/** Sends queued rows in order. Stops at the first network failure; drops rows the server rejects. */
+export function flush(): Promise<void> {
+  flushing ??= (async () => {
+    try {
+      for (const job of read()) {
+        try {
+          const { error } = await supabase
+            .from(job.table)
+            .upsert(job.row as never, { onConflict: 'user_id,idempotency_key', ignoreDuplicates: true });
+          if (error) throw error;
+        } catch (e) {
+          if (isNetwork(e)) return;
+          console.warn('queue: server rejected a row', job.table, (e as Error).message);
+        }
+        write(read().filter((j) => j.row.idempotency_key !== job.row.idempotency_key));
+      }
+    } finally {
+      flushing = null;
+    }
+  })();
+  return flushing;
+}
+
+/** Saves the row on the phone, then tries to send it. Never throws for network errors. */
+export async function enqueue(table: QueueTable, row: Job['row']) {
+  write([...read(), { table, row }]);
+  await flush();
+}
+
+export const clearQueue = () => write([]);

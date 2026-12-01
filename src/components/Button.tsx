@@ -9,6 +9,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   loading?: boolean;
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Overrides the label colour (e.g. outline button on the dark Today card). */
+  textColor?: string;
 };
 
 const fills: Record<ButtonVariant, { bg?: string; border?: string; text: string }> = {
@@ -21,12 +23,12 @@ const fills: Record<ButtonVariant, { bg?: string; border?: string; text: string 
 };
 
 /** Full-width button. Link variants are text-only but keep a 44pt tap target. */
-export function Button({ label, variant = 'primary', loading, disabled, icon, style, accessibilityLabel, ...rest }: Props) {
+export function Button({ label, variant = 'primary', loading, disabled, icon, style, textColor, accessibilityLabel, ...rest }: Props) {
   const f = fills[variant];
   const isLink = variant === 'link' || variant === 'dangerLink';
   const off = disabled || loading;
   const bg = variant === 'primary' && disabled ? colors.primaryDisabled : f.bg;
-  const fg = variant === 'primary' && disabled ? colors.onPrimaryDisabled : f.text;
+  const fg = textColor ?? (variant === 'primary' && disabled ? colors.onPrimaryDisabled : f.text);
   return (
     <Pressable
       accessibilityRole="button"

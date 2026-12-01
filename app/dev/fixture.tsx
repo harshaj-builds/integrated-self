@@ -14,7 +14,7 @@ import { SCREENSHOT_DRIVER } from '@/dev/screenshotDriver';
 const REVEAL: Partial<Record<FunctionCode, number>> = { Ti: 3.5, Ne: 2.5, Si: 1.5, Fe: 1.5 };
 const MOCKUP_BASELINE_STEM = 'When an explanation does not add up, when do you usually notice?';
 
-async function setup(name: string, email?: string, password?: string): Promise<Href> {
+async function setup(name: string, email?: string, password?: string, to?: string): Promise<Href> {
   await supabase.auth.signOut({ scope: 'local' });
   clearLocal();
   if (name === 'welcome') return '/welcome';
@@ -53,6 +53,14 @@ async function setup(name: string, email?: string, password?: string): Promise<H
   if (name === 'wheel-reveal') return '/wheel-reveal';
   if (name === 'save-progress') return '/save-progress';
 
+  // Signed-in screens: the caller prepares the account's data, then we sign in and open `to`.
+  if (name === 'signed-in' && email && password && to) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    clearLocal();
+    return to as Href;
+  }
+
   if (name === 'reminders' && email && password) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -63,14 +71,14 @@ async function setup(name: string, email?: string, password?: string): Promise<H
 }
 
 export default function Fixture() {
-  const { name = 'welcome', email, password } = useLocalSearchParams<{ name?: string; email?: string; password?: string }>();
+  const { name = 'welcome', email, password, to: dest } = useLocalSearchParams<{ name?: string; email?: string; password?: string; to?: string }>();
   const [to, setTo] = useState<Href | null>(null);
   useEffect(() => {
     if (!__DEV__ && !SCREENSHOT_DRIVER) return setTo('/');
-    setup(name, email, password).then(setTo, (e) => {
+    setup(name, email, password, dest).then(setTo, (e) => {
       console.warn('fixture failed', e);
       setTo('/');
     });
-  }, [name, email, password]);
+  }, [name, email, password, dest]);
   return to ? <Redirect href={to} /> : <LoadingView />;
 }

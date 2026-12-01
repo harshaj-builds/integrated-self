@@ -75,3 +75,38 @@ export const Check = ({ size = 18, color = colors.onPrimary }: P) => (
     <Polyline points="5 12.5 10 17 19 7" />
   </Svg>
 );
+
+export const CloseIcon = ({ size = 24, color = colors.text }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round">
+    <Path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+);
+
+export const PlusIcon = ({ size = 20, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round">
+    <Path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+
+/** Today "Your path" row. */
+export const PathIcon = ({ size = 22, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4 18l5-6 4 3 7-8" />
+    <Circle cx={4} cy={18} r={1.6} fill={color} />
+    <Circle cx={20} cy={7} r={1.6} fill={color} />
+  </Svg>
+);
+
+/** Today "Weekly check-in" row. */
+export const CheckIcon = ({ size = 20, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="5 12.5 10 17 19 7" />
+  </Svg>
+);
+
+/** Today "Feeling stressed?" row. */
+export const PulseIcon = ({ size = 22, color = colors.danger }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="3 12 8 12 10 7 14 17 16 12 21 12" />
+  </Svg>
+);

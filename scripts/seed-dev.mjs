@@ -1,5 +1,6 @@
 // DEV ONLY. Inserts sample content so the screens can be exercised before real content exists.
-// Every row is tagged: items.bank_version = 'sample', experiments.is_sample = true.
+// Every row is tagged: items.bank_version = 'sample', experiments.is_sample = true,
+// reset_content.is_sample = true.
 // Remove it all with: node scripts/remove-sample-content.mjs --confirm-sample
 //
 // Run: node scripts/seed-dev.mjs --confirm-sample
@@ -86,20 +87,67 @@ FINDER.forEach(([a, b], i) => {
   });
 });
 
-// Experiments: 2 per function per stage.
+// Experiments: 2 per function per stage, plus 1 locked one (unlock_stage = stage + 1).
+// Fe at Noticing uses the mockup copy (Experiment library, This week's experiment, Week summary).
+const FE_NOTICING = [
+  {
+    text: 'When someone shares a problem, ask what would help before offering a fix.',
+    short_text: 'ask what would help before offering a fix',
+    why: 'This experiment moves noticing into the moment itself.',
+    steps: ['Notice when someone brings you a problem', 'Ask: "What would help most right now?"', 'Listen first, then decide whether to offer ideas'],
+    tags: ['Conversations'],
+  },
+  { text: 'After each meeting, name one feeling you noticed in someone else.', short_text: 'name one feeling after each meeting', tags: ['End of day · 2 min'] },
+  { text: 'Say thanks out loud for one specific thing each day.', short_text: 'say thanks for one specific thing', tags: ['Daily'] },
+  { text: 'Before replying in a group chat, read the mood of the last three messages.', short_text: 'read the mood before replying', tags: ['Messaging'] },
+  { text: 'Ask one person how they are, really, and wait for the full answer.', short_text: 'ask how someone really is', tags: ['Once a day'] },
+];
+const FE_NOTICING_LOCKED = ['naming the mood in the room out loud', 'checking in with someone who went quiet', 'asking how a decision lands for others', 'saying how you feel in the moment'];
+
+const sampleSteps = ['[Sample] Pick one moment today.', '[Sample] Notice it as it happens.', '[Sample] Log how it felt.'];
 const experiments = [];
 for (const f of FNS) {
   for (let st = 1; st <= 5; st++) {
+    if (f === 'Fe' && st === 2) {
+      FE_NOTICING.forEach((e, k) => experiments.push({
+        function: f, stage: st, unlock_stage: null, sort_order: k + 1, is_sample: true,
+        steps: e.steps ?? sampleSteps, why: e.why ?? null, ...e,
+      }));
+      FE_NOTICING_LOCKED.forEach((short, k) => experiments.push({
+        function: f, stage: st, unlock_stage: 3, sort_order: 10 + k, is_sample: true,
+        text: `[Sample] Harder Fe experiment: ${short}.`, short_text: short, steps: sampleSteps, tags: ['Sample'],
+      }));
+      continue;
+    }
     for (let k = 1; k <= 2; k++) {
       experiments.push({
         function: f, stage: st, unlock_stage: null, sort_order: k, is_sample: true,
         text: `[Sample] ${f} at ${STAGES[st - 1]}: next time ${SITUATION[f][k - 1]}, pause and notice it.`,
-        steps: ['[Sample] Pick one moment today.', '[Sample] Notice it as it happens.', '[Sample] Log how it felt.'],
-        tags: ['sample'],
+        short_text: `[Sample] notice when ${SITUATION[f][k - 1]}`,
+        why: `[Sample] This one practises ${f} at ${STAGES[st - 1]}.`,
+        steps: sampleSteps,
+        tags: ['Sample'],
+      });
+    }
+    if (st < 5) {
+      experiments.push({
+        function: f, stage: st, unlock_stage: st + 1, sort_order: 10, is_sample: true,
+        text: `[Sample] Harder ${f} experiment for ${STAGES[st]}.`,
+        short_text: `[Sample] a harder ${f} practice`, steps: sampleSteps, tags: ['Sample'],
       });
     }
   }
 }
+
+// Reset copy per type (steps 1-3). INTP is the mockup copy; the rest are samples.
+const TYPES = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
+const resetContent = TYPES.map((type) => type === 'INTP'
+  ? {
+      type, is_sample: true,
+      tagline: 'Built for INTP: step out of analysis and tune in',
+      strain: 'Under stress, INTPs can feel unappreciated or suddenly flooded with emotion. That is Connection under strain. It is a signal, not the whole truth.',
+    }
+  : { type, is_sample: true, tagline: `[Sample] Built for ${type}`, strain: `[Sample] Under stress, ${type}s can feel their growth edge under strain. It is a signal, not the whole truth.` });
 
 const existing = await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample');
 if ((existing.count ?? 0) > 0) {
@@ -111,8 +159,11 @@ const i = await admin.from('items').insert(items).select('kind');
 if (i.error) throw i.error;
 const e = await admin.from('experiments').insert(experiments).select('id');
 if (e.error) throw e.error;
+const rc = await admin.from('reset_content').insert(resetContent).select('type');
+if (rc.error) throw rc.error;
 
 const byKind = i.data.reduce((m, r) => ({ ...m, [r.kind]: (m[r.kind] ?? 0) + 1 }), {});
 console.log(`Seeded sample content into ${url}`);
 console.log(`  items: ${i.data.length}`, byKind);
 console.log(`  experiments: ${e.data.length}`);
+console.log(`  reset_content: ${rc.data.length}`);

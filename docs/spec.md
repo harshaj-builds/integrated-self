@@ -298,9 +298,33 @@ Each week gets one experiment for the focus function at its current stage, chose
 - If the user chooses nothing within 3 days, the suggested next experiment starts automatically
 - A stage change mid-week does not swap the experiment; the new stage applies from the next week
 
+### Today and the week: copy rules
+
+- Greeting: "Good morning," before 12:00, "Good afternoon," from 12:00, "Good evening," from 18:00 (local time), followed by the user's name
+- Path card: "Your path · Phase 1" with "N of your main 4 are at Practicing or above"; "Your path · Phase 2" with "N of your outside 4 are at Noticing or above"; "Your path · Phase 3" with "N of 8 are at Comfortable or above"; "Your path · Integrated" with "All eight are at Comfortable or above"
+- After "No moment yet", the buttons hide until tomorrow and the card reads "No moment today. That is fine."
+- The check-in card ("Weekly check-in", "3 questions · about 2 minutes", Start) shows until this week's check-in is done, then hides
+- A new experiment is offered as "This week's experiment" with "Start this experiment"; it becomes active when started. Until then, Today shows the experiment with the same button
+- "Why this one" starts from the focus decision: phase 1 "\<fn> is the lowest of your main four, and you are at \<stage>."; phase 2 "\<fn> is the lowest of your outside four, and you are at \<stage>."; phase 3 "\<fn> is your lowest function, and you are at \<stage>." It continues with the experiment's framing for the function's stack position, or its `why` line when no framing is set
+- Experiments carry `short_text` (used in "You tried: …" and "Suggested: …") and `framing` (one line per stack position)
+- Library locked box: "N more unlock at \<stage>" and "Harder versions, like \<short_text of the first locked one>."
+- "Skip" on Log a try still logs the try, with no feel and no note; it counts toward the week but not toward any feel
+- Week summary when the stage changed during the week: "Your stage moved to \<stage> this week. The new stage applies from next week's experiment."
+- Swapping keeps the week: the new assignment takes the old one's start date and length, and tries on the swapped assignment still count for that week
+
 ### Content needed for launch
 
 At least 3 experiments for each function at each stage: 8 × 5 × 3 = 120. Each needs a one-line framing per stack position (the same Fe experiment reads differently as someone's home base than as their growth edge).
+
+## Stress reset
+
+- Four steps: Pause (breathing, 3 rounds of in 4 / out 6 seconds, 30 seconds), Ground (30-second countdown), Shift, Check. Steps 3 and 4 have no timer. Today calls it a "60-second reset"
+- Steps 1, 2 and 3 show only the short line "This reset is for everyday stress. If you are struggling, reach out to a professional or someone you trust." Step 4 shows no line. No step has a call or text button
+- The type line on steps 1 and 2 ("Built for INTP: …") and the strain text on step 3 come from `reset_content`, one row per type. Step 3 always names the function in position 4 (the growth edge), not the current focus
+- The step 3 answer ("Name one thing you can control in the next hour") is never stored
+- "Skip step" moves on without counting the step in `completed_steps`. Closing early saves the reset with the steps completed so far, if any
+- The 1-hour follow-up is scheduled only if the Settings switch and the step 4 "Ask me in an hour" switch are both on (the step 4 switch is hidden when the setting is off) and fewer than 2 notifications are already set for that day. When the cap is reached, the follow-up is skipped and the daily reminder kept
+- The follow-up screen shows the question, the three answers, the note and Save / Skip. It does not draw the notification itself
 
 ## Progress metrics
 

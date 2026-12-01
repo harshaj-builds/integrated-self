@@ -61,6 +61,18 @@ export type EngineConfig = {
   localOnboardingRetentionDays: number;
   maxNotificationsPerDay: number;
   reminderBodyMaxChars: number;
+  // Stress reset
+  resetBreathRounds: number;
+  resetBreathInSeconds: number;
+  resetBreathOutSeconds: number;
+  resetGroundSeconds: number;
+  resetFollowupMinutes: number;
+  // Today copy
+  greetingAfternoonHour: number;
+  greetingEveningHour: number;
+  checkinQuestionsPerWeek: number;
+  checkinMinutes: number;
+  testMinutes: number;
 };
 
 export const FALLBACK_CONFIG: EngineConfig = {
@@ -108,6 +120,16 @@ export const FALLBACK_CONFIG: EngineConfig = {
   localOnboardingRetentionDays: 30,
   maxNotificationsPerDay: 2,
   reminderBodyMaxChars: 110,
+  resetBreathRounds: 3,
+  resetBreathInSeconds: 4,
+  resetBreathOutSeconds: 6,
+  resetGroundSeconds: 30,
+  resetFollowupMinutes: 60,
+  greetingAfternoonHour: 12,
+  greetingEveningHour: 18,
+  checkinQuestionsPerWeek: 3,
+  checkinMinutes: 2,
+  testMinutes: 3,
 };
 
 /** Merges server values over the fallback, ignoring unknown keys and wrong types. */

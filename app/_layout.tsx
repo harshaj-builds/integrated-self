@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 import { AuthProvider } from '@/auth';
 import { supabase } from '@/db/client';
 import { refreshConfig } from '@/lib/config';
+import { flush } from '@/lib/queue';
 import { listenForTaps, syncDailyReminders } from '@/notifications';
 import { startScreenshotDriver } from '@/dev/screenshotDriver';
 import { colors } from '@/theme';
@@ -34,10 +35,12 @@ export default function RootLayout() {
   useEffect(() => {
     const stopTaps = listenForTaps();
     const stopDriver = startScreenshotDriver();
-    const refresh = () =>
-      refreshConfig()
+    const refresh = () => {
+      flush().catch(() => {});
+      return refreshConfig()
         .then((cfg) => syncDailyReminders(cfg))
         .catch(() => {});
+    };
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') refresh();
     });
@@ -60,6 +63,10 @@ export default function RootLayout() {
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="experiment" options={modal} />
         <Stack.Screen name="log-try" options={modal} />
+        <Stack.Screen name="library" options={modal} />
+        <Stack.Screen name="week-summary" options={modal} />
+        <Stack.Screen name="reset-followup" options={modal} />
+        <Stack.Screen name="path" />
         <Stack.Screen name="reset" options={modal} />
         <Stack.Screen name="check-in" options={modal} />
         <Stack.Screen name="test" options={modal} />

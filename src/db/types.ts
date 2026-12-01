@@ -107,39 +107,48 @@ export type Database = {
       experiments: {
         Row: {
           created_at: string
+          framing: Json
           function: Database["public"]["Enums"]["function_code"]
           id: string
           is_sample: boolean
+          short_text: string | null
           sort_order: number
           stage: number
           steps: Json
           tags: string[]
           text: string
           unlock_stage: number | null
+          why: string | null
         }
         Insert: {
           created_at?: string
+          framing?: Json
           function: Database["public"]["Enums"]["function_code"]
           id?: string
           is_sample?: boolean
+          short_text?: string | null
           sort_order?: number
           stage: number
           steps?: Json
           tags?: string[]
           text: string
           unlock_stage?: number | null
+          why?: string | null
         }
         Update: {
           created_at?: string
+          framing?: Json
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
           is_sample?: boolean
+          short_text?: string | null
           sort_order?: number
           stage?: number
           steps?: Json
           tags?: string[]
           text?: string
           unlock_stage?: number | null
+          why?: string | null
         }
         Relationships: []
       }
@@ -477,6 +486,27 @@ export type Database = {
           },
         ]
       }
+      reset_content: {
+        Row: {
+          is_sample: boolean
+          strain: string
+          tagline: string
+          type: string
+        }
+        Insert: {
+          is_sample?: boolean
+          strain: string
+          tagline: string
+          type: string
+        }
+        Update: {
+          is_sample?: boolean
+          strain?: string
+          tagline?: string
+          type?: string
+        }
+        Relationships: []
+      }
       resets: {
         Row: {
           caught: Database["public"]["Enums"]["reset_caught"] | null
@@ -570,7 +600,7 @@ export type Database = {
         Row: {
           assignment_id: string
           created_at: string
-          feel: Database["public"]["Enums"]["try_feel"]
+          feel: Database["public"]["Enums"]["try_feel"] | null
           id: string
           idempotency_key: string
           local_date: string
@@ -580,7 +610,7 @@ export type Database = {
         Insert: {
           assignment_id: string
           created_at?: string
-          feel: Database["public"]["Enums"]["try_feel"]
+          feel?: Database["public"]["Enums"]["try_feel"] | null
           id?: string
           idempotency_key?: string
           local_date?: string
@@ -590,7 +620,7 @@ export type Database = {
         Update: {
           assignment_id?: string
           created_at?: string
-          feel?: Database["public"]["Enums"]["try_feel"]
+          feel?: Database["public"]["Enums"]["try_feel"] | null
           id?: string
           idempotency_key?: string
           local_date?: string

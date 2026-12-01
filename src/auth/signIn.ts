@@ -113,6 +113,8 @@ export async function completeMagicLink(code: string): Promise<void> {
 /** Signs out and clears all local onboarding data (docs/spec.md). */
 export async function signOut(): Promise<void> {
   clearLocal();
+  // Send anything still queued (tries, resets) before clearing the phone.
+  await import('@/lib/queue').then(async (q) => { await q.flush().catch(() => {}); q.clearQueue(); }).catch(() => {});
   await import('@/notifications').then((n) => n.cancelAll()).catch(() => {});
   await supabase.auth.signOut();
 }

@@ -200,6 +200,20 @@ async function main() {
     check('read app_config works', !cfgRead.error && cfgRead.data?.values?.nudgePerPick === 0.03, errMsg(cfgRead));
     const cfgWrite = await A.client.from('app_config').update({ values: {} }).eq('id', 1).select();
     check('update app_config is rejected (read-only)', denied(cfgWrite), errMsg(cfgWrite));
+
+    // reset_content: readable when signed in, never writable by clients, hidden from anon.
+    const rcRead = await A.client.from('reset_content').select('type').limit(1);
+    check('read reset_content works when signed in', !rcRead.error, errMsg(rcRead));
+    const rcIns = await A.client.from('reset_content').insert({ type: 'INTP', tagline: 'x', strain: 'x' }).select();
+    check('insert reset_content is rejected', !!rcIns.error, errMsg(rcIns));
+    const rcUpd = await A.client.from('reset_content').update({ tagline: 'x' }).eq('type', 'INTP').select();
+    check('update reset_content is rejected', denied(rcUpd), errMsg(rcUpd));
+    const rcAnon = await createClient(URL_, PUB, opts).from('reset_content').select('type');
+    check('anon cannot read reset_content', !!rcAnon.error || rcAnon.data.length === 0, errMsg(rcAnon));
+
+    // Assignment status is limited to the lifecycle values; a try may have no feel (Skip).
+    const badStatus = await A.client.from('assignments').insert({ user_id: A.id, experiment_id: exp.data.id, start_date: '2026-11-30', status: 'bogus' }).select();
+    check('assignment with an unknown status is rejected', !!badStatus.error, errMsg(badStatus));
   }
   {
     const anon = createClient(URL_, PUB, opts);

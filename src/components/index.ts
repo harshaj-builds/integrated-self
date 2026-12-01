@@ -15,3 +15,6 @@ export { StepHeader } from './StepHeader';
 export { TabBar } from './TabBar';
 export { Wheel, wheelSentence } from './Wheel';
 export { t } from './typography';
+export { RowCard } from './RowCard';
+export { ModalHeader } from './ModalHeader';
+export { FunctionPill } from './FunctionPill';

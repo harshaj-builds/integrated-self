@@ -34,6 +34,11 @@ export const colors = {
   illustrationFill: '#CDC4F0',
   illustrationFillStrong: '#B3A6E6',
   illustrationStroke: '#7E6BD6',
+  /** Today focus card (docs/mockups/Today.png): secondary text, chip, inactive day dots, outline button. */
+  onDarkSecondary: '#D6D0F0',
+  darkChip: '#3B3270',
+  darkDotInactive: '#5B5296',
+  darkOutline: '#6A62A0',
 } as const;
 
 export const functionCodes = ['Ti', 'Ne', 'Si', 'Fe', 'Te', 'Ni', 'Se', 'Fi'] as const;
@@ -64,12 +69,12 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as cons
 
 /** Type scale in points, read off the 2x mockups. Text scales with Dynamic Type. */
 export const type = {
-  display: 36,
-  title: 30,
-  heading: 22,
-  bodyLarge: 17,
-  body: 16,
-  small: 15,
+  display: 32,
+  title: 28,
+  heading: 20,
+  bodyLarge: 16,
+  body: 15,
+  small: 14,
   caption: 13,
 } as const;
 

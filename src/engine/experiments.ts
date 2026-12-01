@@ -85,7 +85,8 @@ export function weekInfo(startDate: LocalDate, lengthDays: number, today: LocalD
   };
 }
 
-export type Try = { id: string; localDate: LocalDate; createdAt: string; feel: 'awkward' | 'okay' | 'good' };
+/** feel is null when the try was logged with Skip: it counts toward the week but no feel. */
+export type Try = { id: string; localDate: LocalDate; createdAt: string; feel: 'awkward' | 'okay' | 'good' | null };
 
 /** Up to 3 tries a day count toward the week; extras are saved but not counted. */
 export function countedTries<T extends Try>(tries: T[], cfg: EngineConfig): { counted: T[]; extra: T[] } {
@@ -105,6 +106,6 @@ export function countedTries<T extends Try>(tries: T[], cfg: EngineConfig): { co
 /** Week summary: tries by feel (counted tries only). */
 export function triesByFeel(tries: Try[], cfg: EngineConfig) {
   const out = { awkward: 0, okay: 0, good: 0 };
-  for (const t of countedTries(tries, cfg).counted) out[t.feel]++;
+  for (const t of countedTries(tries, cfg).counted) if (t.feel) out[t.feel]++;
   return out;
 }

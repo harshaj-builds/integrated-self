@@ -1,6 +1,6 @@
 // Deletes every row seeded by seed-dev.mjs, plus rows that point at it
 // (responses and peer responses to sample items, assignments of sample experiments,
-// and their tries / no-moment events by cascade).
+// and their tries / no-moment events by cascade), and sample reset_content rows.
 // Run: node scripts/remove-sample-content.mjs --confirm-sample
 
 import { adminClient, requireConfirm } from './_admin.mjs';
@@ -30,17 +30,33 @@ async function del(table, col, values) {
 const itemIds = await ids('items', 'bank_version', 'sample');
 const expIds = await ids('experiments', 'is_sample', true);
 
+// Real users' answers to sample questions are deleted too. Refuse unless asked explicitly.
+{
+  let n = 0;
+  for (let i = 0; i < itemIds.length; i += 200) {
+    const { count } = await admin.from('responses').select('id', { count: 'exact', head: true }).in('item_id', itemIds.slice(i, i + 200));
+    n += count ?? 0;
+  }
+  if (n > 0 && !process.argv.includes('--include-user-answers')) {
+    console.error(`Refusing: ${n} user answers point at sample questions and would be deleted.`);
+    console.error('Re-run with --include-user-answers to delete them as well.');
+    process.exit(1);
+  }
+}
+
 const removed = {
   responses: await del('responses', 'item_id', itemIds),
   peer_responses: await del('peer_responses', 'item_id', itemIds),
   assignments: await del('assignments', 'experiment_id', expIds),
   items: await del('items', 'id', itemIds),
   experiments: await del('experiments', 'id', expIds),
+  reset_content: (await admin.from('reset_content').delete({ count: 'exact' }).eq('is_sample', true)).count ?? 0,
 };
 const left = {
   items: (await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample')).count,
   experiments: (await admin.from('experiments').select('id', { count: 'exact', head: true }).eq('is_sample', true)).count,
+  reset_content: (await admin.from('reset_content').select('type', { count: 'exact', head: true }).eq('is_sample', true)).count,
 };
 console.log(`Removed sample content from ${url}`, removed);
 console.log('Sample rows left:', left);
-process.exit(left.items === 0 && left.experiments === 0 ? 0 : 1);
+process.exit(left.items === 0 && left.experiments === 0 && left.reset_content === 0 ? 0 : 1);

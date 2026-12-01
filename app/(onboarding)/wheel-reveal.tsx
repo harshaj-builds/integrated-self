@@ -61,28 +61,28 @@ export default function WheelReveal() {
       <Text style={[t.title, styles.title]} accessibilityRole="header">Here is where you start</Text>
       <Text style={t.lead}>From your 12 answers. This is a starting point, and it moves as you practice.</Text>
 
-      <Wheel states={w.states} focus={null} cfg={w.cfg} size={320} />
+      <Wheel states={w.states} focus={null} cfg={w.cfg} size={232} />
 
       <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={styles.legendItem}><View style={styles.dot} /><Text style={t.secondary}>Measured</Text></View>
-        <View style={styles.legendItem}><View style={styles.dashed} /><Text style={t.secondary}>Not measured yet</Text></View>
+        <View style={styles.legendItem}><View style={styles.dot} /><Text style={styles.legendText}>Measured</Text></View>
+        <View style={styles.legendItem}><View style={styles.dashed} /><Text style={styles.legendText}>Not measured yet</Text></View>
       </View>
 
       <View style={styles.grid}>
         {mainFour(w.type).map((f) => (
           <View key={f} style={styles.card} accessible accessibilityLabel={`${FUNCTION_NAMES[f]} (${f}), ${STAGE_NAMES[w.states[f].stage as Stage]}`}>
-            <FunctionBadge code={f} shape="circle" size={36} />
+            <FunctionBadge code={f} shape="circle" size={32} />
             <View style={styles.cardText}>
               <Text style={styles.cardName}>{FUNCTION_NAMES[f]}</Text>
-              <Text style={t.secondary}>{STAGE_NAMES[w.states[f].stage as Stage]}</Text>
+              <Text style={styles.cardStage}>{STAGE_NAMES[w.states[f].stage as Stage]}</Text>
             </View>
           </View>
         ))}
       </View>
 
-      <InfoBox>
-        <Text style={t.body}>
-          <Text style={t.bodyStrong}>{`Your first focus is ${focusName},`}</Text>
+      <InfoBox style={styles.focusBox}>
+        <Text style={styles.focusText}>
+          <Text style={styles.focusStrong}>{`Your first focus is ${focusName},`}</Text>
           {' the lowest of your main four. The four open circles sit outside your main stack. You can measure them later from your wheel.'}
         </Text>
       </InfoBox>
@@ -91,7 +91,7 @@ export default function WheelReveal() {
 }
 
 const styles = StyleSheet.create({
-  title: { marginTop: spacing.lg },
+  title: { marginTop: spacing.sm },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.primary },
@@ -99,8 +99,13 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm + 2 },
   card: {
     flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-    padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card,
   },
   cardText: { flex: 1 },
-  cardName: { fontFamily: fonts.bodySemiBold, fontSize: type.body, color: colors.text },
+  focusBox: { padding: spacing.md + 2 },
+  focusText: { fontFamily: fonts.body, fontSize: type.caption + 1, lineHeight: 20, color: colors.text },
+  focusStrong: { fontFamily: fonts.bodySemiBold, fontSize: type.caption + 1, lineHeight: 20, color: colors.text },
+  cardName: { fontFamily: fonts.bodySemiBold, fontSize: type.caption + 1, color: colors.text },
+  cardStage: { fontFamily: fonts.body, fontSize: type.caption, color: colors.textSecondary },
+  legendText: { fontFamily: fonts.body, fontSize: type.caption, color: colors.textSecondary },
 });

@@ -10,6 +10,7 @@ import { AuthProvider } from '@/auth';
 import { supabase } from '@/db/client';
 import { refreshConfig } from '@/lib/config';
 import { listenForTaps, syncDailyReminders } from '@/notifications';
+import { startScreenshotDriver } from '@/dev/screenshotDriver';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,6 +33,7 @@ export default function RootLayout() {
   // Notification taps open their screen; config and reminders refresh on sign-in and on open.
   useEffect(() => {
     const stopTaps = listenForTaps();
+    const stopDriver = startScreenshotDriver();
     const refresh = () =>
       refreshConfig()
         .then((cfg) => syncDailyReminders(cfg))
@@ -42,6 +44,7 @@ export default function RootLayout() {
     const app = AppState.addEventListener('change', (s) => s === 'active' && refresh());
     return () => {
       stopTaps();
+      stopDriver();
       data.subscription.unsubscribe();
       app.remove();
     };

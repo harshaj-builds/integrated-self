@@ -44,7 +44,7 @@ export const AppleLogo = ({ size = 20, color = colors.onPrimary }: P) => (
 /** Google mark as drawn in the mockup: a single-colour outline G. */
 export const GoogleMark = ({ size = 22, color = colors.text }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
-    <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+    <Path d="M20 12a8 8 0 1 1-1.07-4" />
     <Path d="M12 12h8" />
   </Svg>
 );

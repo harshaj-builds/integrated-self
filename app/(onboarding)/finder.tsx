@@ -34,7 +34,7 @@ export default function Finder() {
       footer={
         <>
           <InfoBox>
-            <Text style={t.secondary}>
+            <Text style={t.note}>
               This gives a best-guess type, not a verdict. If your results later point elsewhere, we will suggest a switch.
             </Text>
           </InfoBox>

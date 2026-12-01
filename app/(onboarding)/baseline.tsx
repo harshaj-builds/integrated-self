@@ -64,7 +64,7 @@ export default function Baseline() {
       footer={
         <>
           <InfoBox>
-            <Text style={t.secondary}>Answers ask when you notice, which is how we place you on each function's five stages.</Text>
+            <Text style={t.note}>Answers ask when you notice, which is how we place you on each function's five stages.</Text>
           </InfoBox>
           <View style={styles.buttons}>
             <Button label="Back" variant="secondary" style={styles.back} onPress={() => (index === 0 ? router.back() : go(index - 1))} />

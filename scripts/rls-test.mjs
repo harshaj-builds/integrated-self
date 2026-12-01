@@ -88,7 +88,23 @@ async function main() {
 
   // Content rows (admin only).
   const item = await admin.from('items').insert({ function: 'Fe', kind: 'peer', stem: 'RLS test item', options: [{ label: 'x', level: 1.5 }] }).select().single();
-  const exp = await admin.from('experiments').insert({ function: 'Fe', stage: 2, text: 'RLS test experiment' }).select().single();
+  const exp = await admin.from('experiments').insert({ function: 'Fe', stage: 2, text: 'RLS test experiment', short_title: 'RLS test experiment' }).select().single();
+
+  // Content rule: real experiments need a short_title (sentence case, 50 characters or fewer, no period).
+  {
+    const base = { function: 'Fe', stage: 2, text: 'Content check experiment.' };
+    const bad = [
+      ['without short_title', {}],
+      ['short_title ending in a period', { short_title: 'Say thanks out loud.' }],
+      ['short_title over 50 characters', { short_title: 'S' + 'a'.repeat(50) }],
+      ['short_title not in sentence case', { short_title: 'say thanks out loud' }],
+    ];
+    for (const [label, extra] of bad) {
+      const r = await admin.from('experiments').insert({ ...base, ...extra }).select('id');
+      check(`experiment ${label} is rejected`, !!r.error, errMsg(r));
+      if (!r.error) await admin.from('experiments').delete().in('id', r.data.map((x) => x.id));
+    }
+  }
   if (item.error || exp.error) throw new Error(`content seed: ${item.error?.message ?? exp.error?.message}`);
 
   const A = await makeUser('a');
@@ -210,6 +226,10 @@ async function main() {
     check('update reset_content is rejected', denied(rcUpd), errMsg(rcUpd));
     const rcAnon = await createClient(URL_, PUB, opts).from('reset_content').select('type');
     check('anon cannot read reset_content', !!rcAnon.error || rcAnon.data.length === 0, errMsg(rcAnon));
+
+    // users.is_demo can only be set by the server.
+    const demoSet = await A.client.from('users').update({ is_demo: true }).eq('id', A.id).select('is_demo');
+    check('a user cannot mark themselves as demo', !!demoSet.error || demoSet.data?.[0]?.is_demo === false, errMsg(demoSet));
 
     // function_content and role_content: same rules as reset_content.
     for (const [table, row, key] of [

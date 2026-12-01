@@ -31,6 +31,8 @@ export function ScoreChart({ fn, stage, start, today, days, markers, width }: Pr
   const bandH = PLOT_H / 3;
   const ticks = [0, 14, 28, 42].map((n) => addDays(start, n)).filter((d) => d <= today);
   const last = days[days.length - 1];
+  // Draw straight segments between the days S changed (the mockup's sloped line), plus today.
+  const line = days.filter((p, i) => i === 0 || i === days.length - 1 || p.score !== days[i - 1]!.score);
   const marker = functionColors[fn].fg;
 
   return (
@@ -44,8 +46,8 @@ export function ScoreChart({ fn, stage, start, today, days, markers, width }: Pr
             {STAGE_NAMES[b]}
           </SvgText>
         ))}
-        {days.length > 1 ? (
-          <Polyline points={days.map((p) => `${x(p.date)},${y(p.score)}`).join(' ')} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
+        {line.length > 1 ? (
+          <Polyline points={line.map((p) => `${x(p.date)},${y(p.score)}`).join(' ')} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
         ) : null}
         {markers.map((m) => {
           const cx = x(m.date);

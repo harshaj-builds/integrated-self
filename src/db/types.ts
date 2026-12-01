@@ -115,6 +115,7 @@ export type Database = {
           id: string
           is_sample: boolean
           short_text: string | null
+          short_title: string | null
           sort_order: number
           stage: number
           steps: NonNullable<Json>
@@ -131,6 +132,7 @@ export type Database = {
           id?: string
           is_sample?: boolean
           short_text?: string | null
+          short_title?: string | null
           sort_order?: number
           stage: number
           steps?: NonNullable<Json>
@@ -146,6 +148,7 @@ export type Database = {
           id?: string
           is_sample?: boolean
           short_text?: string | null
+          short_title?: string | null
           sort_order?: number
           stage?: number
           steps?: NonNullable<Json>
@@ -716,6 +719,7 @@ export type Database = {
           experiment_length_days: number
           followup_enabled: boolean
           id: string
+          is_demo: boolean
           name: string | null
           onboarding_completed_at: string | null
           reminder_time: string
@@ -732,6 +736,7 @@ export type Database = {
           experiment_length_days?: number
           followup_enabled?: boolean
           id: string
+          is_demo?: boolean
           name?: string | null
           onboarding_completed_at?: string | null
           reminder_time?: string
@@ -747,6 +752,7 @@ export type Database = {
           experiment_length_days?: number
           followup_enabled?: boolean
           id?: string
+          is_demo?: boolean
           name?: string | null
           onboarding_completed_at?: string | null
           reminder_time?: string

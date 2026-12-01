@@ -93,19 +93,20 @@ const FE_NOTICING = [
   {
     text: 'When someone shares a problem, ask what would help before offering a fix.',
     short_text: 'ask what would help before offering a fix',
+    short_title: 'Ask what would help before offering a fix',
     why: 'This experiment moves noticing into the moment itself.',
     steps: ['Notice when someone brings you a problem', 'Ask: "What would help most right now?"', 'Listen first, then decide whether to offer ideas'],
     tags: ['Conversations'],
   },
-  { text: 'After each meeting, name one feeling you noticed in someone else.', short_text: 'name one feeling after each meeting', tags: ['End of day · 2 min'] },
-  { text: 'Say thanks out loud for one specific thing each day.', short_text: 'say thanks out loud for one specific thing', tags: ['Daily'] },
-  { text: 'Before replying in a group chat, read the mood of the last three messages.', short_text: 'read the mood before replying', tags: ['Messaging'] },
-  { text: 'Ask one person how they are, really, and wait for the full answer.', short_text: 'ask how someone really is', tags: ['Once a day'] },
+  { text: 'After each meeting, name one feeling you noticed in someone else.', short_text: 'name one feeling after each meeting', short_title: 'Name one feeling after each meeting', tags: ['End of day · 2 min'] },
+  { text: 'Say thanks out loud for one specific thing each day.', short_text: 'say thanks out loud for one specific thing', short_title: 'Say thanks out loud for one specific thing', tags: ['Daily'] },
+  { text: 'Before replying in a group chat, read the mood of the last three messages.', short_text: 'read the mood before replying', short_title: 'Read the mood before replying', tags: ['Messaging'] },
+  { text: 'Ask one person how they are, really, and wait for the full answer.', short_text: 'ask how someone really is', short_title: 'Ask how someone really is', tags: ['Once a day'] },
 ];
 // The first two are the mockup copy (Fe · Practice "Unlocks at Practicing").
 const FE_NOTICING_LOCKED = [
-  { text: 'Name the mood in the room out loud, once a day.', short_text: 'naming the mood in the room out loud' },
-  { text: 'In a disagreement, say what you think the other person needs first.', short_text: 'saying what the other person needs first' },
+  { text: 'Name the mood in the room out loud, once a day.', short_text: 'naming the mood in the room out loud', short_title: 'Name the mood in the room out loud' },
+  { text: 'In a disagreement, say what you think the other person needs first.', short_text: 'saying what the other person needs first', short_title: 'Say what the other person needs first' },
   { text: '[Sample] Harder Fe experiment: asking how a decision lands for others.', short_text: 'asking how a decision lands for others' },
   { text: '[Sample] Harder Fe experiment: saying how you feel in the moment.', short_text: 'saying how you feel in the moment' },
 ];
@@ -202,6 +203,11 @@ const roleContent = FNS.flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((p) => {
                    ...FE_NOTICING_LOCKED.slice(0, 2).map((e) => ({ match: e.short_text, set: e })),
                    { match: 'checking in with someone who went quiet', set: FE_NOTICING_LOCKED[1] }]) {
     const u = await admin.from('experiments').update(e.set).eq('is_sample', true).eq('function', 'Fe').eq('short_text', e.match);
+    if (u.error) throw u.error;
+  }
+  // short_title for the mockup experiments seeded before the column existed.
+  for (const e of [...FE_NOTICING, ...FE_NOTICING_LOCKED].filter((e) => e.short_title)) {
+    const u = await admin.from('experiments').update({ short_title: e.short_title }).eq('is_sample', true).eq('text', e.text);
     if (u.error) throw u.error;
   }
   console.log(`function_content: ${fc.data.length} added, role_content: ${rl.data.length} added`);

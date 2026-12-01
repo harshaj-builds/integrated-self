@@ -9,7 +9,7 @@ import {
 import { useAsync } from '@/lib/useAsync';
 import { colors, fonts, functionColors, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadFunction, type FunctionData } from '@/wheel/data';
-import { capitalise, ordinal, readingLine, shortDate, STAGE_LINES, STALE_LINE, withoutPeriod } from '@/wheel/copy';
+import { ordinal, practiceTitle, readingLine, shortDate, STAGE_LINES, STALE_LINE, withoutPeriod } from '@/wheel/copy';
 import { ScoreChart } from '@/wheel/ScoreChart';
 import { triesLogged } from '@/week/copy';
 
@@ -34,7 +34,7 @@ export default function FunctionDetail() {
         <ChevronLeft color={colors.primary} size={22} />
         <Text style={styles.backText}>Wheel</Text>
       </Pressable>
-      <Header d={d} fn={fn} measured={measured} />
+      <Header d={d} fn={fn} measured={measured} showTagline={!measured || tab === 'overview'} />
       {measured ? (
         <>
           <Segmented
@@ -52,7 +52,7 @@ export default function FunctionDetail() {
   );
 }
 
-function Header({ d, fn, measured }: { d: FunctionData; fn: FunctionCode; measured: boolean }) {
+function Header({ d, fn, measured, showTagline }: { d: FunctionData; fn: FunctionCode; measured: boolean; showTagline: boolean }) {
   const pos = positionOf(d.type, fn);
   const role = ROLES[pos].name;
   const tagline = d.fnContent[fn]?.tagline;
@@ -60,7 +60,7 @@ function Header({ d, fn, measured }: { d: FunctionData; fn: FunctionCode; measur
     <View style={styles.headerBlock}>
       <FunctionPill fn={fn} label={measured ? `${fn} · ${role}` : `${fn} · ${role} · ${ordinal(pos)} for ${d.type}`} />
       <Text style={[t.display, styles.title]} accessibilityRole="header">{FUNCTION_NAMES[fn]}</Text>
-      {tagline ? <Text style={t.lead}>{tagline}</Text> : null}
+      {tagline && showTagline ? <Text style={t.lead}>{tagline}</Text> : null}
     </View>
   );
 }
@@ -155,13 +155,22 @@ function Practice({ d, fn, stage }: { d: FunctionData; fn: FunctionCode; stage: 
     [d, fn, stage, cur],
   );
   const unlockStage = lists.unlocks[0]?.unlockStage;
+  // Fallback while content is missing (docs/spec.md "Empty states").
+  const empty = !cur && !lists.upNext.length && !lists.unlocks.length;
   return (
     <>
+      {empty ? (
+        <View style={[styles.card, styles.emptyCard]}>
+          <Text style={styles.thisWeek} accessibilityRole="header">{`No experiments for ${STAGE_NAMES[stage]} yet`}</Text>
+          <Text style={[t.secondary, t.center]}>New ones are on the way. Your weekly experiment still counts.</Text>
+          <Button label="Browse the library" variant="secondary" onPress={() => router.push(`/library?function=${fn}`)} />
+        </View>
+      ) : null}
       {cur ? (
         <>
           <Text style={t.section} accessibilityRole="header">This week</Text>
           <Pressable onPress={() => router.push('/experiment')} style={styles.card} accessibilityRole="button">
-            <Text style={styles.thisWeek}>{capitalise(cur.experiment.short_text ?? withoutPeriod(cur.experiment.text))}</Text>
+            <Text style={styles.thisWeek}>{practiceTitle(cur.experiment)}</Text>
             {cur.status === 'active' ? (
               <Text style={t.secondary}>
                 {`Day ${weekInfo(cur.start_date, cur.length_days, d.today, d.cfg).dayNumber} of ${cur.length_days} · ${triesLogged(countedTries(d.tries, d.cfg).counted.length)}`}
@@ -201,7 +210,7 @@ function Practice({ d, fn, stage }: { d: FunctionData; fn: FunctionCode; stage: 
           <View style={styles.group}>
             {d.doneBefore.map((p, i) => (
               <View key={p.assignmentId} style={[styles.groupRow, styles.doneRow, i > 0 && styles.rowBorder]}>
-                <Text style={[t.bodyLarge, styles.flex]}>{capitalise(p.experiment.short_text ?? withoutPeriod(p.experiment.text))}</Text>
+                <Text style={[t.bodyLarge, styles.flex]}>{practiceTitle(p.experiment)}</Text>
                 <Text style={t.secondary}>{`Week of ${shortDate(p.startDate)} · ${p.tries} ${p.tries === 1 ? 'try' : 'tries'}`}</Text>
               </View>
             ))}
@@ -319,4 +328,5 @@ const styles = StyleSheet.create({
   nmHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   nmTitle: { fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge + 1, color: colors.text },
   nmText: { color: colors.textSecondary },
+  emptyCard: { alignItems: 'center', gap: spacing.md },
 });

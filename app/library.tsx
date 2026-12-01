@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronLeft, ErrorView, LoadingView, Screen, t } from '@/components';
-import { isLocked, STAGE_NAMES, type FunctionCode, type Stage } from '@/engine';
+import { FUNCTIONS, isLocked, STAGE_NAMES, type FunctionCode, type Stage } from '@/engine';
 import { useAsync } from '@/lib/useAsync';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadExperiments, loadWeek, startNextWeek, swapTo, toEngine, type ExperimentRow } from '@/week/data';
@@ -10,19 +10,21 @@ import { loadExperiments, loadWeek, startNextWeek, swapTo, toEngine, type Experi
 type Filter = 'stage' | 'all' | 'other';
 
 // docs/mockups/Experiment library.png. mode=next comes from Week summary ("Pick from the library").
+// function=<code> comes from the empty Practice tab ("Browse the library"): that function, all stages.
 export default function Library() {
-  const { mode } = useLocalSearchParams<{ mode?: 'next' }>();
+  const { mode, function: fnParam } = useLocalSearchParams<{ mode?: 'next'; function?: string }>();
+  const pinned = (FUNCTIONS as readonly string[]).includes(fnParam ?? '') ? (fnParam as FunctionCode) : undefined;
   const q = useAsync(async () => {
     const [d, all] = await Promise.all([loadWeek(), loadExperiments()]);
     return { d, all };
   }, []);
-  const [filter, setFilter] = useState<Filter>('stage');
+  const [filter, setFilter] = useState<Filter>(pinned ? 'all' : 'stage');
   const [busy, setBusy] = useState<string | null>(null);
 
   if (q.loading) return <LoadingView />;
   if (q.error || !q.data) return <ErrorView error={q.error} onRetry={q.reload} />;
   const { d, all } = q.data;
-  const fn: FunctionCode | undefined = d.current?.experiment.function ?? d.focus?.function;
+  const fn: FunctionCode | undefined = pinned ?? d.current?.experiment.function ?? d.focus?.function;
   if (!fn) return <ErrorView error={new Error('No focus yet')} onRetry={q.reload} />;
   const stageOf = (f: FunctionCode) => (d.states[f].stage ?? 1) as Stage;
   const fnStage = stageOf(fn);

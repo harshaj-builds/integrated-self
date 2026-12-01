@@ -276,11 +276,11 @@ Approved for group 3. Copy not shown in the mockups:
 - "What each role means" opens All eight functions; "Your path" opens Your path; every function row opens its detail, or the not-measured screen
 - **Overview**: "See this week's <code> experiment" shows only when this week's experiment is on that function. Retest line: "Last tested <date>" and "Next retest suggested from <date + 21 days>"; "Retake test" works any time. From 60 days the second line reads "It has been a while. A retest keeps this accurate."
 - **Practice tab** (empty sections hidden):
-  - This week: only when the current experiment is on this function; shows the short text, capitalised, and "Day X of Y · N tries logged"
+  - This week: only when the current experiment is on this function; shows the short_title and "Day X of Y · N tries logged"
   - Up next for <Stage>: the next 2 experiments the picker would choose
   - Unlocks at <next stage>: up to 2 locked experiments
-  - Done before: done or swapped assignments with at least 1 try, "Week of <start date> · N tries", newest first
-- **Progress tab**: chart over the last 8 weeks with three stage bands (current, one below, one above). Readings newest first: tests and baselines read "low / middle / high in <Stage>" by which third of the stage band the score falls in; check-ins read "small nudge up", "small nudge down" or "no change" against the previous reading. Labels: "Test", "Check-in", "Baseline"
+  - Done before: done or swapped assignments with at least 1 try, titled by short_title, "Week of <start date> · N tries", newest first
+- **Progress tab**: chart over the last 8 weeks with three stage bands (current, one below, one above). Readings newest first: tests and baselines read "low in <Stage>", "middle of <Stage>" or "high in <Stage>" (as in the mockup) by which third of the stage band the score falls in; check-ins read "small nudge up", "small nudge down" or "no change" against the previous reading. Labels: "Test", "Check-in", "Baseline"
 - **Why a <role>** shows only on the not-measured screen. If a main-four function is not measured, its first sentence reads "This one has no reading yet, so your wheel never guesses." in place of "Functions outside your main four start unmeasured, so your wheel never guesses."
 - **Your path**: current phase "You are here · X of N done"; later phases "Starts when phase <n> is done · X of 4 there"; finished phases "Done", every row ticked; when phase 3 is current its card lists all eight; when every goal is met the top card's line reads "You are here"
 - **VoiceOver** reads the wheel as one sentence in stack order: "Your wheel. Analysis, Comfortable. Possibilities, Practicing. ... Insight, not measured yet. Focus: Connection."
@@ -339,6 +339,8 @@ Each week gets one experiment for the focus function at its current stage, chose
 
 At least 3 experiments for each function at each stage: 8 × 5 × 3 = 120. Each needs a one-line framing per stack position (the same Fe experiment reads differently as someone's home base than as their growth edge).
 
+Each experiment also needs a `short_title`: imperative, sentence case, 50 characters or fewer, no trailing period (for example "Say thanks out loud for one specific thing"). It is the title on the Practice tab ("This week", "Done before"). The database rejects a real (non-sample) experiment without a valid one, so an import without it fails.
+
 ## Stress reset
 
 - Four steps: Pause (breathing, 3 rounds of in 4 / out 6 seconds, 30 seconds), Ground (30-second countdown), Shift, Check. Steps 3 and 4 have no timer. Today calls it a "60-second reset"
@@ -366,6 +368,10 @@ Rules:
 - A card below its threshold is hidden, never shown as zero
 - Comparisons ("Was 1 of 5 in October") appear only when the comparison period also meets the threshold
 - Peer answers are shown beside the user's own reading and never feed S in v1
+
+## Empty states
+
+- **Practice tab, no experiments for the function's stage** (no current experiment on it, nothing up next, nothing locked): title "No experiments for <Stage> yet", body "New ones are on the way. Your weekly experiment still counts.", button "Browse the library", which opens the experiment library showing that function at all stages. This is a fallback: launch content has at least 3 experiments per function per stage. Done before still shows below it
 
 ## Edge cases
 

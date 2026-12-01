@@ -33,7 +33,8 @@ export function readingLine(r: ReadingRow): { label: string; detail: string } {
   if (r.source === 'checkin') {
     return { label: 'Check-in', detail: r.nudge === 'up' ? 'small nudge up' : r.nudge === 'down' ? 'small nudge down' : 'no change' };
   }
-  return { label: r.source === 'test' ? 'Test' : 'Baseline', detail: `${r.third} in ${STAGE_NAMES[r.stage]}` };
+  // docs/mockups/Fe · Progress.png: "low in Noticing", "middle of Noticing".
+  return { label: r.source === 'test' ? 'Test' : 'Baseline', detail: `${r.third} ${r.third === 'middle' ? 'of' : 'in'} ${STAGE_NAMES[r.stage]}` };
 }
 
 export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,3 +47,7 @@ export const stageLabel = (measured: boolean, stage: Stage | null, notMeasured: 
   measured && stage ? STAGE_NAMES[stage] : notMeasured;
 
 export const fnName = (fn: FunctionCode) => FUNCTION_NAMES[fn];
+
+/** Practice tab title: short_title, or for sample rows without one the short text in sentence case. */
+export const practiceTitle = (e: { short_title: string | null; short_text: string | null; text: string }) =>
+  e.short_title ?? capitalise(withoutPeriod(e.short_text ?? e.text));

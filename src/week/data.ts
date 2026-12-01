@@ -16,6 +16,8 @@ export type ExperimentRow = {
   sort_order: number;
   text: string;
   short_text: string | null;
+  /** Sentence-case title for the Practice tab. Required for real content; samples may lack it. */
+  short_title: string | null;
   why: string | null;
   framing: Record<string, string>;
   steps: string[];
@@ -55,7 +57,7 @@ export type WeekData = {
   signupDate: LocalDate;
 };
 
-const EXPERIMENT_COLS = 'id, function, stage, unlock_stage, sort_order, text, short_text, why, framing, steps, tags';
+const EXPERIMENT_COLS = 'id, function, stage, unlock_stage, sort_order, text, short_text, short_title, why, framing, steps, tags';
 
 export const toEngine = (e: ExperimentRow): Experiment => ({
   id: e.id, function: e.function, stage: e.stage, unlockStage: e.unlock_stage, sortOrder: e.sort_order,

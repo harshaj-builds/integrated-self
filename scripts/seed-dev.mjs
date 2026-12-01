@@ -1,6 +1,6 @@
 // DEV ONLY. Inserts sample content so the screens can be exercised before real content exists.
 // Every row is tagged: items.bank_version = 'sample', experiments.is_sample = true,
-// reset_content.is_sample = true.
+// reset_content / function_content / role_content .is_sample = true.
 // Remove it all with: node scripts/remove-sample-content.mjs --confirm-sample
 //
 // Run: node scripts/seed-dev.mjs --confirm-sample
@@ -98,11 +98,17 @@ const FE_NOTICING = [
     tags: ['Conversations'],
   },
   { text: 'After each meeting, name one feeling you noticed in someone else.', short_text: 'name one feeling after each meeting', tags: ['End of day · 2 min'] },
-  { text: 'Say thanks out loud for one specific thing each day.', short_text: 'say thanks for one specific thing', tags: ['Daily'] },
+  { text: 'Say thanks out loud for one specific thing each day.', short_text: 'say thanks out loud for one specific thing', tags: ['Daily'] },
   { text: 'Before replying in a group chat, read the mood of the last three messages.', short_text: 'read the mood before replying', tags: ['Messaging'] },
   { text: 'Ask one person how they are, really, and wait for the full answer.', short_text: 'ask how someone really is', tags: ['Once a day'] },
 ];
-const FE_NOTICING_LOCKED = ['naming the mood in the room out loud', 'checking in with someone who went quiet', 'asking how a decision lands for others', 'saying how you feel in the moment'];
+// The first two are the mockup copy (Fe · Practice "Unlocks at Practicing").
+const FE_NOTICING_LOCKED = [
+  { text: 'Name the mood in the room out loud, once a day.', short_text: 'naming the mood in the room out loud' },
+  { text: 'In a disagreement, say what you think the other person needs first.', short_text: 'saying what the other person needs first' },
+  { text: '[Sample] Harder Fe experiment: asking how a decision lands for others.', short_text: 'asking how a decision lands for others' },
+  { text: '[Sample] Harder Fe experiment: saying how you feel in the moment.', short_text: 'saying how you feel in the moment' },
+];
 
 const sampleSteps = ['[Sample] Pick one moment today.', '[Sample] Notice it as it happens.', '[Sample] Log how it felt.'];
 const experiments = [];
@@ -113,9 +119,9 @@ for (const f of FNS) {
         function: f, stage: st, unlock_stage: null, sort_order: k + 1, is_sample: true,
         steps: e.steps ?? sampleSteps, why: e.why ?? null, ...e,
       }));
-      FE_NOTICING_LOCKED.forEach((short, k) => experiments.push({
+      FE_NOTICING_LOCKED.forEach((e, k) => experiments.push({
         function: f, stage: st, unlock_stage: 3, sort_order: 10 + k, is_sample: true,
-        text: `[Sample] Harder Fe experiment: ${short}.`, short_text: short, steps: sampleSteps, tags: ['Sample'],
+        ...e, steps: sampleSteps, tags: ['Sample'],
       }));
       continue;
     }
@@ -149,10 +155,62 @@ const resetContent = TYPES.map((type) => type === 'INTP'
     }
   : { type, is_sample: true, tagline: `[Sample] Built for ${type}`, strain: `[Sample] Under stress, ${type}s can feel their growth edge under strain. It is a signal, not the whole truth.` });
 
+// Wheel and function detail content. INTP's rows and the Fe and Se taglines are the mockup copy
+// (All eight functions, Fe · Overview, Se · not measured yet); the rest are samples.
+const FN_NAMES = { Ti: 'Analysis', Te: 'Organizing', Fi: 'Values', Fe: 'Connection', Ni: 'Insight', Ne: 'Possibilities', Si: 'Experience', Se: 'Presence' };
+const ROLE_NAMES = ['Home base', 'Helper', 'Backup', 'Growth edge', 'Counterweight', 'Inner critic', 'Blind spot', 'Deep reserve'];
+const MOCK_FN = {
+  Fe: { tagline: 'Tuning in to what others feel and need.', healthy: ['Reading the room without losing yourself', 'Asking what people need', 'Saying thanks and appreciation out loud'] },
+  Se: { tagline: 'Noticing and acting on what is physically in front of you.', healthy: ['Noticing hunger, tiredness or tension early', 'Acting on a simple, physical next step'] },
+};
+const functionContent = FNS.map((f) => ({
+  function: f, is_sample: true,
+  tagline: MOCK_FN[f]?.tagline ?? `[Sample] What ${FN_NAMES[f]} is about, in one line.`,
+  healthy: MOCK_FN[f]?.healthy ?? [`[Sample] A healthy use of ${f}`, `[Sample] Another healthy use of ${f}`],
+}));
+const MOCK_ROLE = {
+  'Ti:1': { summary: 'Where you are most at ease. Grows when you know when to set it down.' },
+  'Ne:2': { summary: 'Feeds your home base new options. Grows when you use it on purpose.' },
+  'Si:3': { summary: 'Shows up when you relax. Grows through small, steady routines.' },
+  'Fe:4': { summary: 'Least natural of your main four. Grows with small, specific practice.',
+    watch_for: ['Going along with things to keep the peace', 'Feeling unappreciated, then withdrawing', 'Sudden emotional outbursts under stress'] },
+  'Te:5': { summary: 'Pushes back when you dig in. Develop it by turning ideas into plans.' },
+  'Ni:6': { summary: 'Can turn harsh on you or others. Develop it by turning critique into foresight.' },
+  'Se:7': { summary: 'Easy to miss or misjudge. Develop it by noticing the physical moment.',
+    watch_for: ['Losing hours in your head, then rushing', 'Bingeing on food, screens or noise when drained'],
+    why: 'For {type}s, Se sits far from home base. It is easy to miss what your body or surroundings are telling you, or to misjudge it.' },
+  'Fi:8': { summary: 'Surfaces under heavy stress. Develop it by naming what matters to you.' },
+};
+const roleContent = FNS.flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((p) => {
+  const role = ROLE_NAMES[p - 1].toLowerCase();
+  const m = MOCK_ROLE[`${f}:${p}`] ?? {};
+  return {
+    function: f, position: p, is_sample: true,
+    summary: m.summary ?? `[Sample] What ${f} is like as your ${role}.`,
+    watch_for: m.watch_for ?? [`[Sample] A sign of ${f} as your ${role} under strain`, `[Sample] Another sign to watch for`],
+    why: m.why ?? `[Sample] For {type}s, ${f} is the ${role}. Why that matters, in a sentence or two.`,
+  };
+}));
+// Added after the first seed: insert missing rows only (never overwrite), so this runs on its own too.
+{
+  const fc = await admin.from('function_content').upsert(functionContent, { onConflict: 'function', ignoreDuplicates: true }).select('function');
+  if (fc.error) throw fc.error;
+  const rl = await admin.from('role_content').upsert(roleContent, { onConflict: 'function,position', ignoreDuplicates: true }).select('function');
+  if (rl.error) throw rl.error;
+  // Mockup copy for experiments seeded before it was added (sample rows only).
+  for (const e of [{ match: 'say thanks for one specific thing', set: { short_text: 'say thanks out loud for one specific thing' } },
+                   ...FE_NOTICING_LOCKED.slice(0, 2).map((e) => ({ match: e.short_text, set: e })),
+                   { match: 'checking in with someone who went quiet', set: FE_NOTICING_LOCKED[1] }]) {
+    const u = await admin.from('experiments').update(e.set).eq('is_sample', true).eq('function', 'Fe').eq('short_text', e.match);
+    if (u.error) throw u.error;
+  }
+  console.log(`function_content: ${fc.data.length} added, role_content: ${rl.data.length} added`);
+}
+
 const existing = await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample');
 if ((existing.count ?? 0) > 0) {
-  console.error(`Sample content already present (${existing.count} items). Run remove-sample-content.mjs first.`);
-  process.exit(1);
+  console.log(`Items and experiments already present (${existing.count} items); left as they are.`);
+  process.exit(0);
 }
 
 const i = await admin.from('items').insert(items).select('kind');

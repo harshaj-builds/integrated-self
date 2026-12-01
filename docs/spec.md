@@ -262,6 +262,29 @@ The wheel plots each measured function's score S as a distance from the centre, 
 
 The line under the headline names the stage and the comparison date, for example "Up within Noticing since Oct 25".
 
+### Wheel and function detail: copy rules
+
+Approved for group 3. Copy not shown in the mockups:
+
+- **Content**: `function_content` (one row per function: tagline, Healthy expression list) and `role_content` (one row per function and stack position: All eight summary line, Watch for list, Why paragraph). INTP rows and the Fe and Se taglines come from the mockups; the rest are tagged samples until the content team writes them. In the Why paragraph, "{type}" becomes the user's type ("For INTPs, ...")
+- **Line under the headline**, comparison date = 30 days ago, always followed by "Rings mark the five stages.":
+  - rising: "Up within <Stage> since <date>."
+  - reached: "Reached <Stage> since <date>."
+  - dipped: "Down to <Stage> since <date>."
+  - holding steady: "No stage changes since <date>."
+- **Compare toggle**: the legend adds a dashed line labelled "A month ago"
+- "What each role means" opens All eight functions; "Your path" opens Your path; every function row opens its detail, or the not-measured screen
+- **Overview**: "See this week's <code> experiment" shows only when this week's experiment is on that function. Retest line: "Last tested <date>" and "Next retest suggested from <date + 21 days>"; "Retake test" works any time. From 60 days the second line reads "It has been a while. A retest keeps this accurate."
+- **Practice tab** (empty sections hidden):
+  - This week: only when the current experiment is on this function; shows the short text, capitalised, and "Day X of Y · N tries logged"
+  - Up next for <Stage>: the next 2 experiments the picker would choose
+  - Unlocks at <next stage>: up to 2 locked experiments
+  - Done before: done or swapped assignments with at least 1 try, "Week of <start date> · N tries", newest first
+- **Progress tab**: chart over the last 8 weeks with three stage bands (current, one below, one above). Readings newest first: tests and baselines read "low / middle / high in <Stage>" by which third of the stage band the score falls in; check-ins read "small nudge up", "small nudge down" or "no change" against the previous reading. Labels: "Test", "Check-in", "Baseline"
+- **Why a <role>** shows only on the not-measured screen. If a main-four function is not measured, its first sentence reads "This one has no reading yet, so your wheel never guesses." in place of "Functions outside your main four start unmeasured, so your wheel never guesses."
+- **Your path**: current phase "You are here · X of N done"; later phases "Starts when phase <n> is done · X of 4 there"; finished phases "Done", every row ticked; when phase 3 is current its card lists all eight; when every goal is met the top card's line reads "You are here"
+- **VoiceOver** reads the wheel as one sentence in stack order: "Your wheel. Analysis, Comfortable. Possibilities, Practicing. ... Insight, not measured yet. Focus: Connection."
+
 ## Phases and focus
 
 The focus is always the lowest-scoring function in the user's current phase, and the phase is the first one whose goal is not yet met.

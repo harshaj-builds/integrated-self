@@ -1,6 +1,7 @@
 // Deletes every row seeded by seed-dev.mjs, plus rows that point at it
 // (responses and peer responses to sample items, assignments of sample experiments,
-// and their tries / no-moment events by cascade), and sample reset_content rows.
+// and their tries / no-moment events by cascade), and sample reset_content, function_content
+// and role_content rows.
 // Run: node scripts/remove-sample-content.mjs --confirm-sample
 
 import { adminClient, requireConfirm } from './_admin.mjs';
@@ -51,12 +52,16 @@ const removed = {
   items: await del('items', 'id', itemIds),
   experiments: await del('experiments', 'id', expIds),
   reset_content: (await admin.from('reset_content').delete({ count: 'exact' }).eq('is_sample', true)).count ?? 0,
+  function_content: (await admin.from('function_content').delete({ count: 'exact' }).eq('is_sample', true)).count ?? 0,
+  role_content: (await admin.from('role_content').delete({ count: 'exact' }).eq('is_sample', true)).count ?? 0,
 };
 const left = {
   items: (await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample')).count,
   experiments: (await admin.from('experiments').select('id', { count: 'exact', head: true }).eq('is_sample', true)).count,
   reset_content: (await admin.from('reset_content').select('type', { count: 'exact', head: true }).eq('is_sample', true)).count,
+  function_content: (await admin.from('function_content').select('function', { count: 'exact', head: true }).eq('is_sample', true)).count,
+  role_content: (await admin.from('role_content').select('function', { count: 'exact', head: true }).eq('is_sample', true)).count,
 };
 console.log(`Removed sample content from ${url}`, removed);
 console.log('Sample rows left:', left);
-process.exit(left.items === 0 && left.experiments === 0 && left.reset_content === 0 ? 0 : 1);
+process.exit(left.items === 0 && left.experiments === 0 && left.reset_content === 0 && left.function_content === 0 && left.role_content === 0 ? 0 : 1);

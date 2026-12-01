@@ -18,3 +18,4 @@ export { t } from './typography';
 export { RowCard } from './RowCard';
 export { ModalHeader } from './ModalHeader';
 export { FunctionPill } from './FunctionPill';
+export { Segmented } from './Segmented';

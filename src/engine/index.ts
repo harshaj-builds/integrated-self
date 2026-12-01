@@ -11,3 +11,4 @@ export * from './testScore.ts';
 export * from './types.ts';
 export * from './wheel.ts';
 export * from './today.ts';
+export * from './detail.ts';

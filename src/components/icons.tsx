@@ -110,3 +110,35 @@ export const PulseIcon = ({ size = 22, color = colors.danger }: P) => (
     <Polyline points="3 12 8 12 10 7 14 17 16 12 21 12" />
   </Svg>
 );
+
+/** Practice tab locked rows. */
+export const LockIcon = ({ size = 20, color = colors.textSecondary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Rect x={5} y={11} width={14} height={10} rx={2} />
+    <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+);
+
+/** "Watch for" rows. */
+export const WarningIcon = ({ size = 22, color = colors.caution }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 3 2 20h20L12 3z" />
+    <Path d="M12 10v4.5" />
+    <Circle cx={12} cy={17.3} r={0.6} fill={color} />
+  </Svg>
+);
+
+/** "Healthy expression" rows. */
+export const CheckCircleIcon = ({ size = 22, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Circle cx={12} cy={12} r={9.5} />
+    <Polyline points="8 12.3 11 15 16 9.5" />
+  </Svg>
+);
+
+/** Not measured: open dashed circle. */
+export const DashedCircle = ({ size = 22, color = colors.control }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.8} strokeDasharray="3 3" />
+  </Svg>
+);

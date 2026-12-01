@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           id: number
           updated_at: string
-          values: Json
+          values: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: number
           updated_at?: string
-          values: Json
+          values: NonNullable<Json>
         }
         Update: {
           id?: number
           updated_at?: string
-          values?: Json
+          values?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -39,6 +40,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           refresh_token: string
@@ -65,6 +67,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           experiment_id: string
@@ -107,29 +110,30 @@ export type Database = {
       experiments: {
         Row: {
           created_at: string
-          framing: Json
+          framing: NonNullable<Json>
           function: Database["public"]["Enums"]["function_code"]
           id: string
           is_sample: boolean
           short_text: string | null
           sort_order: number
           stage: number
-          steps: Json
+          steps: NonNullable<Json>
           tags: string[]
           text: string
           unlock_stage: number | null
           why: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          framing?: Json
+          framing?: NonNullable<Json>
           function: Database["public"]["Enums"]["function_code"]
           id?: string
           is_sample?: boolean
           short_text?: string | null
           sort_order?: number
           stage: number
-          steps?: Json
+          steps?: NonNullable<Json>
           tags?: string[]
           text: string
           unlock_stage?: number | null
@@ -137,14 +141,14 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          framing?: Json
+          framing?: NonNullable<Json>
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
           is_sample?: boolean
           short_text?: string | null
           sort_order?: number
           stage?: number
-          steps?: Json
+          steps?: NonNullable<Json>
           tags?: string[]
           text?: string
           unlock_stage?: number | null
@@ -162,6 +166,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
@@ -190,6 +195,28 @@ export type Database = {
           },
         ]
       }
+      function_content: {
+        Row: {
+          function: Database["public"]["Enums"]["function_code"]
+          healthy: string[]
+          is_sample: boolean
+          tagline: string
+        }
+        ComputedFields: never
+        Insert: {
+          function: Database["public"]["Enums"]["function_code"]
+          healthy?: string[]
+          is_sample?: boolean
+          tagline: string
+        }
+        Update: {
+          function?: Database["public"]["Enums"]["function_code"]
+          healthy?: string[]
+          is_sample?: boolean
+          tagline?: string
+        }
+        Relationships: []
+      }
       function_state: {
         Row: {
           created_at: string
@@ -206,6 +233,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
@@ -215,7 +243,7 @@ export type Database = {
           pending_at?: string | null
           pending_count?: number
           pending_stage?: number | null
-          score?: number | null
+          score?: never
           stage?: number | null
           test_score?: number | null
           updated_at?: string
@@ -230,7 +258,7 @@ export type Database = {
           pending_at?: string | null
           pending_count?: number
           pending_stage?: number | null
-          score?: number | null
+          score?: never
           stage?: number | null
           test_score?: number | null
           updated_at?: string
@@ -254,9 +282,10 @@ export type Database = {
           function: Database["public"]["Enums"]["function_code"]
           id: string
           kind: Database["public"]["Enums"]["item_kind"]
-          options: Json
+          options: NonNullable<Json>
           stem: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           bank_version?: string
@@ -264,7 +293,7 @@ export type Database = {
           function: Database["public"]["Enums"]["function_code"]
           id?: string
           kind: Database["public"]["Enums"]["item_kind"]
-          options: Json
+          options: NonNullable<Json>
           stem: string
         }
         Update: {
@@ -274,7 +303,7 @@ export type Database = {
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
           kind?: Database["public"]["Enums"]["item_kind"]
-          options?: Json
+          options?: NonNullable<Json>
           stem?: string
         }
         Relationships: []
@@ -290,6 +319,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_read?: string | null
           created_at?: string
@@ -329,6 +359,7 @@ export type Database = {
           idempotency_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           created_at?: string
@@ -372,6 +403,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -409,6 +441,7 @@ export type Database = {
           respondent_id: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -454,6 +487,7 @@ export type Database = {
           standard_error: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
@@ -493,6 +527,7 @@ export type Database = {
           tagline: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           is_sample?: boolean
           strain: string
@@ -518,6 +553,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caught?: Database["public"]["Enums"]["reset_caught"] | null
           completed_steps?: number
@@ -559,6 +595,7 @@ export type Database = {
           user_id: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -596,6 +633,34 @@ export type Database = {
           },
         ]
       }
+      role_content: {
+        Row: {
+          function: Database["public"]["Enums"]["function_code"]
+          is_sample: boolean
+          position: number
+          summary: string
+          watch_for: string[]
+          why: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          function: Database["public"]["Enums"]["function_code"]
+          is_sample?: boolean
+          position: number
+          summary: string
+          watch_for?: string[]
+          why?: string | null
+        }
+        Update: {
+          function?: Database["public"]["Enums"]["function_code"]
+          is_sample?: boolean
+          position?: number
+          summary?: string
+          watch_for?: string[]
+          why?: string | null
+        }
+        Relationships: []
+      }
       tries: {
         Row: {
           assignment_id: string
@@ -607,6 +672,7 @@ export type Database = {
           note: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           created_at?: string
@@ -660,6 +726,7 @@ export type Database = {
           type_suggested_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           experiment_length_days?: number
@@ -702,6 +769,7 @@ export type Database = {
           respondents: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "peer_invites_user_id_fkey"

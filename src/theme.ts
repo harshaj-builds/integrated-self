@@ -39,6 +39,10 @@ export const colors = {
   darkChip: '#3B3270',
   darkDotInactive: '#5B5296',
   darkOutline: '#6A62A0',
+  /** "Watch for" warning triangles (docs/mockups/Fe · Overview.png). Non-text, 3:1 on white. */
+  caution: '#B8620A',
+  /** Locked rows on the Practice tab and the chart's outer bands. */
+  mutedFill: '#F6F4FB',
 } as const;
 
 export const functionCodes = ['Ti', 'Ne', 'Si', 'Fe', 'Te', 'Ni', 'Se', 'Fi'] as const;

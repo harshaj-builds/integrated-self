@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
-import { AXIS_ORDER, buildWheel, FUNCTION_NAMES, ringRadii, STAGE_NAMES, type EngineConfig, type FunctionCode, type Snapshots, type Stage } from '@/engine';
+import { AXIS_ORDER, buildWheel, FUNCTION_NAMES, ringRadii, STAGE_NAMES, stackOrder, type EngineConfig, type FunctionCode, type PersonalityType, type Snapshots, type Stage } from '@/engine';
 import { colors, fonts, functionColors } from '@/theme';
 
 type Props = {
@@ -11,30 +11,35 @@ type Props = {
   /** Optional dashed comparison outline (Compare toggle). */
   compare?: { x: number; y: number }[];
   size?: number;
+  /** For the VoiceOver sentence (stack order). */
+  type?: PersonalityType | null;
 };
 
 const HALF = 170; // the spec's 340-unit drawing
 const LABEL_R = 152;
 
-/** Sentence VoiceOver reads for the wheel. */
-export function wheelSentence(states: Snapshots): string {
-  const parts = AXIS_ORDER.map((fn) => {
+/**
+ * Sentence VoiceOver reads for the wheel, in stack order (docs/spec.md "Wheel and function
+ * detail: copy rules"): "Your wheel. Analysis, Comfortable. ... Focus: Connection."
+ */
+export function wheelSentence(states: Snapshots, type: PersonalityType | null = null, focus: FunctionCode | null = null): string {
+  const order = type ? stackOrder(type) : AXIS_ORDER;
+  const parts = order.map((fn) => {
     const s = states[fn];
-    const stage = s.measured && s.stage ? STAGE_NAMES[s.stage as Stage] : 'not measured yet';
-    return `${FUNCTION_NAMES[fn]} (${fn}), ${stage}`;
+    return `${FUNCTION_NAMES[fn]}, ${s.measured && s.stage ? STAGE_NAMES[s.stage as Stage] : 'not measured yet'}.`;
   });
-  return `Your wheel. ${parts.join('; ')}.`;
+  return `Your wheel. ${parts.join(' ')}${focus ? ` Focus: ${FUNCTION_NAMES[focus]}.` : ''}`;
 }
 
 /** The wheel, drawn from src/engine/wheel.ts output. */
-export function Wheel({ states, focus, cfg, compare, size = 300 }: Props) {
+export function Wheel({ states, focus, cfg, compare, size = 300, type = null }: Props) {
   const w = useMemo(() => buildWheel(states, focus, cfg), [states, focus, cfg]);
   const rings = ringRadii(cfg);
   const outer = rings[rings.length - 1]!;
   const outline = w.outline.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={wheelSentence(states)} style={{ alignItems: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={wheelSentence(states, type, focus)} style={{ alignItems: 'center' }}>
       <Svg width={size} height={size} viewBox={`${-HALF} ${-HALF} ${HALF * 2} ${HALF * 2}`}>
         {rings.map((r) => (
           <Circle key={r} r={r} fill="none" stroke={colors.border} strokeWidth={1} />
@@ -69,7 +74,7 @@ export function Wheel({ states, focus, cfg, compare, size = 300 }: Props) {
               textAnchor="middle"
               fontFamily={fonts.bodySemiBold}
               fontSize={14}
-              fill={colors.text}
+              fill={states[fn].measured ? colors.text : colors.textSecondary}
             >
               {fn}
             </SvgText>

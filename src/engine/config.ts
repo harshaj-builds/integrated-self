@@ -35,6 +35,9 @@ export type EngineConfig = {
   autoStartAfterDays: number;
   // Function detail
   suggestedRetestGapDays: number;
+  /** Practice tab: experiments shown under "Up next" and "Unlocks at". */
+  practiceUpNextCount: number;
+  practiceUnlocksCount: number;
   staleTestWarningDays: number;
   // Wheel
   wheelBaseRadius: number;
@@ -98,6 +101,8 @@ export const FALLBACK_CONFIG: EngineConfig = {
   experimentRepeatWeeks: 8,
   autoStartAfterDays: 3,
   suggestedRetestGapDays: 21,
+  practiceUpNextCount: 2,
+  practiceUnlocksCount: 2,
   staleTestWarningDays: 60,
   wheelBaseRadius: 10,
   wheelUnitsPerPoint: 24,

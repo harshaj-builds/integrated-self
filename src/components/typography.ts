@@ -16,5 +16,7 @@ export const t = StyleSheet.create({
   noteStrong: { fontFamily: fonts.bodySemiBold, fontSize: type.small, lineHeight: 22, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: type.body, color: colors.text },
   caption: { fontFamily: fonts.body, fontSize: type.caption + 1, lineHeight: 20, color: colors.textSecondary },
+  /** Uppercase section label ("YOUR MAIN FOUR"). */
+  section: { fontFamily: fonts.bodySemiBold, fontSize: type.caption, letterSpacing: 0.8, color: colors.textSecondary, textTransform: 'uppercase', marginTop: 8 },
   center: { textAlign: 'center' },
 });

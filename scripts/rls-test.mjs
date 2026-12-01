@@ -211,6 +211,21 @@ async function main() {
     const rcAnon = await createClient(URL_, PUB, opts).from('reset_content').select('type');
     check('anon cannot read reset_content', !!rcAnon.error || rcAnon.data.length === 0, errMsg(rcAnon));
 
+    // function_content and role_content: same rules as reset_content.
+    for (const [table, row, key] of [
+      ['function_content', { function: 'Fe', tagline: 'x' }, 'function'],
+      ['role_content', { function: 'Fe', position: 4, summary: 'x' }, 'function'],
+    ]) {
+      const r = await A.client.from(table).select(key).limit(1);
+      check(`read ${table} works when signed in`, !r.error, errMsg(r));
+      const ins = await A.client.from(table).insert(row).select();
+      check(`insert ${table} is rejected`, !!ins.error, errMsg(ins));
+      const upd = await A.client.from(table).update({ is_sample: false }).eq('function', 'Fe').select();
+      check(`update ${table} is rejected`, denied(upd), errMsg(upd));
+      const an = await createClient(URL_, PUB, opts).from(table).select(key);
+      check(`anon cannot read ${table}`, !!an.error || an.data.length === 0, errMsg(an));
+    }
+
     // Assignment status is limited to the lifecycle values; a try may have no feel (Skip).
     const badStatus = await A.client.from('assignments').insert({ user_id: A.id, experiment_id: exp.data.id, start_date: '2026-11-30', status: 'bogus' }).select();
     check('assignment with an unknown status is rejected', !!badStatus.error, errMsg(badStatus));

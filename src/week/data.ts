@@ -1,6 +1,6 @@
 import { supabase } from '@/db/client';
 import {
-  addDays, FUNCTIONS, isType, localDateOf, pickExperiment, weekInfo, weekStartOf,
+  addDays, currentAssignmentTries, FUNCTIONS, isType, localDateOf, pickExperiment, weekInfo, weekStartOf,
   type EngineConfig, type Experiment, type FunctionCode, type LocalDate, type Phase,
   type PersonalityType, type Snapshots, type Stage, type Try,
 } from '@/engine';
@@ -142,21 +142,25 @@ export async function loadWeek(): Promise<WeekData> {
     if (error) throw error;
     current = { ...currentRow, experiment: exp as unknown as ExperimentRow };
 
-    // The week's tries include tries on assignments swapped out the same week.
+    // "No moment yet" hides the prompt for the rest of the day across a swap.
     const weekIds = history.filter((a) => a.start_date === currentRow!.start_date && a.status !== 'proposed').map((a) => a.id);
     if (currentRow.status === 'active' && weekIds.length) {
       const [tRes, nRes] = await Promise.all([
-        supabase.from('tries').select('id, local_date, created_at, feel, note, idempotency_key').in('assignment_id', weekIds),
+        supabase.from('tries').select('id, assignment_id, local_date, created_at, feel, note, idempotency_key').eq('assignment_id', currentRow.id),
         supabase.from('no_moment_events').select('id').in('assignment_id', weekIds).eq('date', today).limit(1),
       ]);
       if (tRes.error) throw tRes.error;
       if (nRes.error) throw nRes.error;
       const seen = new Set((tRes.data ?? []).map((t) => t.idempotency_key));
       const queued = pending<{ assignment_id: string; local_date: string; created_at: string; feel: Try['feel']; note: string | null; idempotency_key: string }>('tries')
-        .filter((t) => weekIds.includes(t.assignment_id) && !seen.has(t.idempotency_key));
-      tries = [...(tRes.data ?? []), ...queued].map((t) => ({
-        id: t.idempotency_key, localDate: t.local_date, createdAt: t.created_at, feel: t.feel, note: t.note,
-      }));
+        .filter((t) => !seen.has(t.idempotency_key));
+      // Only tries on the current assignment count on this week's screens (docs/spec.md "Week flow").
+      tries = currentAssignmentTries(
+        [...(tRes.data ?? []), ...queued].map((t) => ({
+          id: t.idempotency_key, assignmentId: t.assignment_id, localDate: t.local_date, createdAt: t.created_at, feel: t.feel, note: t.note,
+        })),
+        currentRow.id,
+      ).map(({ assignmentId: _a, ...t }) => t);
       noMomentToday =
         (nRes.data ?? []).length > 0 ||
         pending<{ assignment_id: string; date: string }>('no_moment_events').some((n) => weekIds.includes(n.assignment_id) && n.date === today);
@@ -228,7 +232,10 @@ export async function startProposed(a: AssignmentRow, today: LocalDate) {
   if (error) throw error;
 }
 
-/** Library "Choose": swapping keeps the week's start date, length and tries. */
+/**
+ * Library "Choose": a new assignment with the week's start date and length, so the day count
+ * stays and the tries start at 0. Choosing an experiment dropped earlier this week is also new.
+ */
 export async function swapTo(d: WeekData, experimentId: string) {
   const cur = d.current;
   if (!cur) throw new Error('No experiment this week');

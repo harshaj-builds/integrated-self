@@ -103,6 +103,15 @@ export function countedTries<T extends Try>(tries: T[], cfg: EngineConfig): { co
   return { counted, extra };
 }
 
+/**
+ * The current week's screens (Today, Log a try, Week summary) count only tries on the
+ * current assignment. A swap, or a swap back to an earlier experiment, is a new
+ * assignment and starts at 0; older tries stay saved on their own assignment.
+ */
+export function currentAssignmentTries<T extends { assignmentId: string }>(tries: T[], currentAssignmentId: string): T[] {
+  return tries.filter((t) => t.assignmentId === currentAssignmentId);
+}
+
 /** Week summary: tries by feel (counted tries only). */
 export function triesByFeel(tries: Try[], cfg: EngineConfig) {
   const out = { awkward: 0, okay: 0, good: 0 };

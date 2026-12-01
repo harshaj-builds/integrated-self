@@ -293,7 +293,7 @@ Each week gets one experiment for the focus function at its current stage, chose
 - A week runs experiment\_length\_days (default 7) from start\_date, counted in the user's timezone
 - "I tried it" writes a try; up to 3 tries a day count toward the week, extra ones are saved but not counted
 - "No moment yet" writes a no\_moment\_event and hides the prompt until tomorrow; it is not a try
-- Swapping experiments mid-week keeps the day count and the tries already logged
+- Swapping experiments mid-week keeps the day count. Tries stay saved on the experiment they were logged against; the current week's screens count only tries on the current experiment.
 - On the last day, or the first open after it, the Week summary shows tries by feel and three choices: keep for another week, take the suggested next experiment, or pick from the library
 - If the user chooses nothing within 3 days, the suggested next experiment starts automatically
 - A stage change mid-week does not swap the experiment; the new stage applies from the next week
@@ -310,7 +310,7 @@ Each week gets one experiment for the focus function at its current stage, chose
 - Library locked box: "N more unlock at \<stage>" and "Harder versions, like \<short_text of the first locked one>."
 - "Skip" on Log a try still logs the try, with no feel and no note; it counts toward the week but not toward any feel
 - Week summary when the stage changed during the week: "Your stage moved to \<stage> this week. The new stage applies from next week's experiment."
-- Swapping keeps the week: the new assignment takes the old one's start date and length, and tries on the swapped assignment still count for that week
+- Swapping keeps the week: the new assignment takes the old one's start date and length. Today, Log a try and the Week summary count only tries on the current assignment, so a swap starts at 0 tries, and so does swapping back to an experiment dropped earlier that week (a new assignment). Tries on earlier assignments stay saved and still count outside the current week view: the Progress card "You use <Function> on purpose" and the function's Practice history
 
 ### Content needed for launch
 

@@ -78,7 +78,7 @@ export default function Reminders() {
         <View style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.rowTitle}>Daily experiment reminder</Text>
-            <Text style={t.secondary}>One short reminder</Text>
+            <Text style={styles.rowSub}>One short reminder</Text>
           </View>
           <Pressable
             style={styles.timePill}
@@ -98,7 +98,7 @@ export default function Reminders() {
         <View style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.rowTitle} nativeID="followupLabel">Check in after a stress reset</Text>
-            <Text style={t.secondary}>One question an hour later: did it help?</Text>
+            <Text style={styles.rowSub}>One question an hour later: did it help?</Text>
           </View>
           <Switch
             value={followup}
@@ -123,7 +123,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg + 4, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
   rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge, color: colors.text },
+  rowTitle: { fontFamily: fonts.bodySemiBold, fontSize: type.body, color: colors.text },
+  rowSub: { fontFamily: fonts.body, fontSize: type.caption + 1, lineHeight: 19, color: colors.textSecondary },
   timePill: {
     minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.background, justifyContent: 'center',

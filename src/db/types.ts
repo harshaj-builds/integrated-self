@@ -107,6 +107,45 @@ export type Database = {
           },
         ]
       }
+      checkins: {
+        Row: {
+          created_at: string
+          id: string
+          idempotency_key: string
+          item_ids: string[]
+          local_date: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          item_ids: string[]
+          local_date: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          item_ids?: string[]
+          local_date?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       experiments: {
         Row: {
           created_at: string
@@ -203,6 +242,7 @@ export type Database = {
           function: Database["public"]["Enums"]["function_code"]
           healthy: string[]
           is_sample: boolean
+          stage_lines: string[]
           tagline: string
         }
         ComputedFields: never
@@ -210,12 +250,14 @@ export type Database = {
           function: Database["public"]["Enums"]["function_code"]
           healthy?: string[]
           is_sample?: boolean
+          stage_lines?: string[]
           tagline: string
         }
         Update: {
           function?: Database["public"]["Enums"]["function_code"]
           healthy?: string[]
           is_sample?: boolean
+          stage_lines?: string[]
           tagline?: string
         }
         Relationships: []

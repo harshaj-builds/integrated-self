@@ -71,6 +71,7 @@ export default function RootLayout() {
         <Stack.Screen name="reset" options={modal} />
         <Stack.Screen name="check-in" options={modal} />
         <Stack.Screen name="test" options={modal} />
+        <Stack.Screen name="test-result" options={modal} />
         <Stack.Screen name="settings" options={modal} />
         <Stack.Screen name="delete-account" options={modal} />
         <Stack.Screen name="auth/callback" />

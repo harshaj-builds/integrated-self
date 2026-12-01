@@ -1,10 +1,11 @@
 import Storage from 'expo-sqlite/kv-store';
 import { supabase } from '@/db/client';
 
-// docs/spec.md "Edge cases: Offline": tries, no-moment taps and reset answers save on the
-// phone first and sync with idempotency keys, so replays never duplicate a row.
+// docs/spec.md "Edge cases: Offline": tries, no-moment taps, reset answers and check-ins save on
+// the phone first and sync with idempotency keys, so replays never duplicate a row.
+// A 'score' job runs score-session for a session once its rows ahead of it have synced.
 
-export type QueueTable = 'tries' | 'no_moment_events' | 'resets';
+export type QueueTable = 'tries' | 'no_moment_events' | 'resets' | 'responses' | 'checkins' | 'score';
 type Job = { table: QueueTable; row: Record<string, unknown> & { idempotency_key: string } };
 
 const KEY = 'write-queue';
@@ -42,10 +43,16 @@ export function flush(): Promise<void> {
     try {
       for (const job of read()) {
         try {
-          const { error } = await supabase
-            .from(job.table)
-            .upsert(job.row as never, { onConflict: 'user_id,idempotency_key', ignoreDuplicates: true });
-          if (error) throw error;
+          if (job.table === 'score') {
+            const { error } = await supabase.functions.invoke('score-session', { body: { session_id: job.row.session_id, kind: job.row.kind } });
+            if (error && /fetch|network|relay/i.test(error.name + error.message)) throw new Error('network: ' + error.message);
+            if (error) throw error;
+          } else {
+            const { error } = await supabase
+              .from(job.table)
+              .upsert(job.row as never, { onConflict: 'user_id,idempotency_key', ignoreDuplicates: true });
+            if (error) throw error;
+          }
         } catch (e) {
           if (isNetwork(e)) return;
           console.warn('queue: server rejected a row', job.table, (e as Error).message);
@@ -61,7 +68,12 @@ export function flush(): Promise<void> {
 
 /** Saves the row on the phone, then tries to send it. Never throws for network errors. */
 export async function enqueue(table: QueueTable, row: Job['row']) {
-  write([...read(), { table, row }]);
+  await enqueueAll([{ table, row }]);
+}
+
+/** Saves several rows in one step (all or none on the phone), then tries to send them in order. */
+export async function enqueueAll(jobs: Job[]) {
+  write([...read(), ...jobs]);
   await flush();
 }
 

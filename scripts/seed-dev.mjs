@@ -213,9 +213,61 @@ const roleContent = FNS.flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((p) => {
   console.log(`function_content: ${fc.data.length} added, role_content: ${rl.data.length} added`);
 }
 
+
+// Group 4 content, added after the first seed. Safe to run again: adds only what is missing.
+const STAGE_LABELS = ['Unaware', 'Noticing', 'Practicing', 'Comfortable', 'Integrated'];
+const MOCK_STAGE_LINES = { 'Fe:2': 'You often notice what others feel, but usually after the moment has passed.' };
+// docs/mockups/Weekly check-in.png (one option per function).
+const MOCK_CHECKIN = {
+  stem: 'When something unexpected changed your plans this week, what did you do?',
+  labels: {
+    Fe: 'Checked how everyone else was taking it', Ne: 'Brainstormed other ways it could go',
+    Si: 'Compared it with what worked last time', Ti: 'Worked out the logic of what happened',
+    Se: 'Dealt with what was in front of me', Te: 'Made a new plan and got it moving',
+    Ni: 'Sensed where it was heading long term', Fi: 'Checked whether it still fit what matters to me',
+  },
+};
+const MORE_MOMENTS = [
+  'with family', 'at a meal', 'when plans changed', 'when someone disagreed with you', 'when you were tired',
+  'when you had free time', 'in a busy place', 'with someone new', 'when you got feedback', 'before a deadline',
+  'when something went well', 'when you were waiting', 'on a phone call', 'when you had to choose quickly',
+  'when someone asked for help', 'when you felt stuck', 'when you were outdoors', 'when a rule felt wrong',
+  'when you started something', 'when you finished something', 'when you were alone with your thoughts',
+];
+async function topUpGroup4() {
+  // Stage lines for the test result, one per stage.
+  for (const f of FNS) {
+    const lines = STAGE_LABELS.map((st, i) => MOCK_STAGE_LINES[`${f}:${i + 1}`] ?? `[Sample] What ${st} looks like for ${FN_NAMES[f]}.`);
+    const u = await admin.from('function_content').update({ stage_lines: lines }).eq('function', f).eq('is_sample', true).eq('stage_lines', '{}');
+    if (u.error) throw u.error;
+  }
+  // Fe test question from docs/mockups/Fe test question.png.
+  const fe = await admin.from('items').update({ stem: 'When someone in a group goes quiet or seems uncomfortable, when do you usually notice?' })
+    .eq('bank_version', 'sample').eq('kind', 'test').eq('stem', '[Sample Fe 1] When someone in a group goes quiet, when do you usually notice?');
+  if (fe.error) throw fe.error;
+  // Check-in bank: the mockup question plus samples, to the spec's 30.
+  const wanted = [
+    { function: 'Fe', kind: 'checkin', stem: MOCK_CHECKIN.stem, options: FNS.map((f) => ({ label: MOCK_CHECKIN.labels[f], function: f })), bank_version: 'sample' },
+    ...MORE_MOMENTS.map((m, q) => ({
+      function: FNS[q % 8], kind: 'checkin', stem: `[Sample] Think of a recent moment ${m}. What did you do?`,
+      options: FNS.map((f) => ({ label: `[Sample] ${LEAN[f]}`, function: f })), bank_version: 'sample',
+    })),
+  ];
+  const have = await admin.from('items').select('stem').eq('kind', 'checkin');
+  if (have.error) throw have.error;
+  const stems = new Set(have.data.map((r) => r.stem));
+  const add = wanted.filter((w) => !stems.has(w.stem));
+  if (add.length) {
+    const r = await admin.from('items').insert(add);
+    if (r.error) throw r.error;
+  }
+  console.log(`check-in questions added: ${add.length}`);
+}
+
 const existing = await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample');
 if ((existing.count ?? 0) > 0) {
   console.log(`Items and experiments already present (${existing.count} items); left as they are.`);
+  await topUpGroup4();
   process.exit(0);
 }
 
@@ -223,6 +275,7 @@ const i = await admin.from('items').insert(items).select('kind');
 if (i.error) throw i.error;
 const e = await admin.from('experiments').insert(experiments).select('id');
 if (e.error) throw e.error;
+await topUpGroup4();
 const rc = await admin.from('reset_content').insert(resetContent).select('type');
 if (rc.error) throw rc.error;
 

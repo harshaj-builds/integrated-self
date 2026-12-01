@@ -76,6 +76,12 @@ export type EngineConfig = {
   checkinQuestionsPerWeek: number;
   checkinMinutes: number;
   testMinutes: number;
+  /** Test result: a change smaller than this reads "About the same as last time". */
+  resultSameThreshold: number;
+  /** A retest repeats at most this many items from the last test. */
+  testMaxRepeats: number;
+  /** Check-in questions are not repeated within this many weeks. */
+  checkinRepeatWeeks: number;
 };
 
 export const FALLBACK_CONFIG: EngineConfig = {
@@ -135,6 +141,9 @@ export const FALLBACK_CONFIG: EngineConfig = {
   checkinQuestionsPerWeek: 3,
   checkinMinutes: 2,
   testMinutes: 3,
+  resultSameThreshold: 0.05,
+  testMaxRepeats: 4,
+  checkinRepeatWeeks: 8,
 };
 
 /** Merges server values over the fallback, ignoring unknown keys and wrong types. */

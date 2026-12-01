@@ -19,3 +19,5 @@ export { RowCard } from './RowCard';
 export { ModalHeader } from './ModalHeader';
 export { FunctionPill } from './FunctionPill';
 export { Segmented } from './Segmented';
+export { CheckRow } from './CheckRow';
+export { Toast } from './Toast';

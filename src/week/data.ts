@@ -170,15 +170,16 @@ export async function loadWeek(): Promise<WeekData> {
 
   // This week's check-in (weeks as in the scoring engine).
   const weekStart = weekStartOf(today, history.filter((a) => a.status !== 'proposed').map((a) => ({ start: a.start_date, lengthDays: a.length_days })), signupDate, cfg);
+  // One checkins row per finished check-in, even with zero picks; queued ones count too.
   const { count, error: cErr } = await supabase
-    .from('responses')
+    .from('checkins')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', uid)
-    .eq('source', 'checkin')
-    .gte('created_at', `${weekStart}T00:00:00`);
+    .gte('local_date', weekStart);
   if (cErr) throw cErr;
+  const queuedCheckin = pending<{ local_date: string }>('checkins').some((c) => c.local_date >= weekStart);
 
-  return { ...base, current, measure, tries, noMomentToday, checkinDone: (count ?? 0) > 0 };
+  return { ...base, current, measure, tries, noMomentToday, checkinDone: (count ?? 0) > 0 || queuedCheckin };
 }
 
 async function pickFor(fn: FunctionCode, states: Snapshots, history: AssignmentRow[], startDate: LocalDate, cfg: EngineConfig) {

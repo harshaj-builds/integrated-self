@@ -93,6 +93,7 @@ Raw answers are stored once and never edited; scores and stages are derived from
 | experiments | id, function, stage, unlock\_stage, text, steps, tags | Content team |
 | assignments | id, user\_id, experiment\_id, start\_date, length\_days, status | Today, Library, Week summary |
 | tries | id, assignment\_id, feel (awkward, okay, good), note, created\_at | Log a try |
+| checkins | id, user\_id, session\_id, item\_ids, local\_date | Weekly check-in (one row per finished check-in) |
 | no\_moment\_events | id, assignment\_id, date | "No moment yet" button |
 | resets | id, user\_id, started\_at, completed\_steps, caught (early, partway, after), followup (yes, little, no, null) | Stress reset, 1-hour follow-up |
 | moments | id, user\_id, text, kind, ai\_read, fit\_feedback, created\_at | Reflect |
@@ -154,6 +155,36 @@ Every test and baseline item uses the same five timing options. Each option maps
 - Each item names a concrete situation where that one function shows up ("someone in a group goes quiet")
 - Items are tagged by function only; no item scores two functions
 - Option order stays fixed (it is an ordered scale); item order is shuffled per session
+- A test draws as many items as it can that were not in the last test of that function, then at most 4 from it. A bank too small for that repeats what it must, so a test always has its 12
+
+### Taking a test
+
+- Each answer is saved on the phone as it is given. Nothing is sent until every question is answered, so Back can change an answer and raw answers are still never edited on the server
+- Next stays disabled until the question is answered
+- "Save for later" and the back arrow both keep progress and close the test. Opening that function's test again resumes at the question where it stopped. A saved test is dropped after 7 days
+- "About N min left" is the test's minutes times the share of questions left (counting the current one), rounded up, at least 1
+- Every question shows "Think of the last few times." under it
+- If sending fails (for example offline), the answers stay on the phone and the usual error screen offers "Try again"
+
+## Test result copy
+
+The result screen (docs/mockups/Test result.png) shows the tested function's stage after this reading, the stage's one-line description, where this reading sits inside the stage, one line about what changed, and, when this week's experiment is on the tested function, the experiment box.
+
+- **Stage line**: one per function per stage (`function_content.stage_lines`, 5 lines), for example Fe at Noticing: "You often notice what others feel, but usually after the moment has passed."
+- **"Within <Stage>" card**: left label "Start of <Stage>", right label "Next: <next stage>" (none at Integrated). The previous test or baseline of the function is an open dot with its date; this reading is a filled dot with its date. On a first reading only the filled dot shows. A score outside the band (for example a pending move) sits at the band's edge
+- **Exactly one line** under the card, picked in this order: moved up or moved down, then pending, then first reading, then step up, step down or about the same. <Name> (<code>) is the function's name with its code, for example "Connection (Fe)"
+  - Moved up: "Your stage moved up to <Stage>. Two readings in a row agreed."
+  - Moved down: "<Name> (<code>) has dipped back to <Stage>. That's common under stress."
+  - Pending: "This reading lands in <Stage>. Your stage moves when the next reading agrees."
+  - First reading: "This is your first <Name> (<code>) reading. Your stage moves only when two readings in a row agree."
+  - Step up: "A small step up. Small moves can be normal variation. Your stage moves only when two readings in a row agree."
+  - Step down: "A small step down. Small moves can be normal variation. Your stage moves only when two readings in a row agree."
+  - About the same (the score moved less than 0.05 from the previous test or baseline): "About the same as last time. Your stage moves only when two readings in a row agree."
+- **Experiment box**, only when this week's experiment is on the tested function. <short_title> is the experiment's `short_title`, in double quotes:
+  - Same stage: heading "Your experiment stays the same", body `"<short_title>" suits <Stage>.`
+  - Stage moved: heading "Your experiment stays the same for now", body `"<short_title>" suits <old stage>; next week's experiment will suit <new stage>.`
+- **Buttons**: "See my wheel" opens the Wheel tab; "Done" returns to wherever the test started
+- A different-type suggestion after a test (finder users) has no screen yet; it is built with Settings
 
 ### Test score
 
@@ -184,7 +215,13 @@ Each check-in pick adds 0.03 to one function, capped at 0.06 a week and 0.5 betw
 - 3 questions a week, each a recent situation with 8 options, one per function
 - "Select all that apply"; zero picks is a valid answer
 - Option order shuffled per question; function tags never shown to the user
-- Questions drawn from a bank of at least 30, with no repeat within 8 weeks
+- Questions drawn from a bank of at least 30, with no repeat within 8 weeks. If fewer than 3 are left, the least recently shown fill in. The 3 are fixed for the week, so reopening shows the same ones
+
+### Taking a check-in
+
+- Picks stay on the phone until the last question; closing with X discards them. "Skip" moves on with no picks for that question; Next needs at least one pick
+- After the last question the check-in is saved on the phone (so it also works offline), synced, and scored. It closes back to Today, which shows the toast "Check-in saved" for about 2 seconds, and the check-in card is gone for the rest of the week
+- Every finished check-in writes one `checkins` row (the questions shown and the local date), even with zero picks; that row is what marks the week's check-in as done and drives the 8-week no-repeat rule
 
 ### Nudge math
 
@@ -371,6 +408,8 @@ Rules:
 
 ## Empty states
 
+- **Check-in saved** (toast on Today after the last check-in question): "Check-in saved", about 2 seconds
+- **Experiment library, locked experiments for a function**: under "<N> more unlock at <Stage>", the line "Unlocks at <Stage>: <short_title>, <short_title>, and <N> more", listing up to two locked short_titles of the next unlock stage (one: "Unlocks at <Stage>: <short_title>"; two: "... <short_title> and <short_title>"). For example "Unlocks at Practicing: Name the mood in the room out loud, and 2 more"
 - **Practice tab, no experiments for the function's stage** (no current experiment on it, nothing up next, nothing locked): title "No experiments for <Stage> yet", body "New ones are on the way. Your weekly experiment still counts.", button "Browse the library", which opens the experiment library showing that function at all stages. This is a fallback: launch content has at least 3 experiments per function per stage. Done before still shows below it
 
 ## Edge cases
@@ -411,6 +450,9 @@ Every number in this spec is a starting value to tune after the beta, so keep th
 | Experiment repeat window | 8 weeks | Experiment pick |
 | Suggested retest gap | 21 days | Function detail |
 | Stale test warning | 60 days | Function detail |
+| Repeats allowed from the last test | 4 | Test item draw |
+| Check-in no-repeat window | 8 weeks | Check-in question draw |
+| "About the same" on the test result | change under 0.05 | Test result |
 
 ### Open decisions
 

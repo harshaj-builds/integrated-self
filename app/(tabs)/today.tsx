@@ -4,8 +4,9 @@ import Storage from 'expo-sqlite/kv-store';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  Button, CheckIcon, ErrorView, InfoBox, LoadingView, PathIcon, PulseIcon, RowCard, t,
+  Button, CheckIcon, ErrorView, InfoBox, LoadingView, PathIcon, PulseIcon, RowCard, t, Toast,
 } from '@/components';
+import { takeToast } from '@/lib/toast';
 import { countedTries, dayPart, pathProgress, weekInfo } from '@/engine';
 import { useAsync } from '@/lib/useAsync';
 import { enqueue, onQueueChange } from '@/lib/queue';
@@ -18,9 +19,13 @@ import { loadWeek, startProposed, type WeekData } from '@/week/data';
 export default function Today() {
   const [welcomeBack] = useState(takeWelcomeBack);
   const q = useAsync(loadWeek, []);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
   // Refresh when coming back from a modal or when queued writes sync.
   useFocusEffect(useCallback(() => {
     q.reload();
+    const m = takeToast(); // "Check-in saved"
+    if (m) setToast(m);
     return onQueueChange(q.reload);
   }, [q.reload]));
 
@@ -77,6 +82,7 @@ export default function Today() {
           title="Feeling stressed?" line="60-second reset" onPress={() => router.push('/reset')}
         />
       </ScrollView>
+      {toast ? <Toast message={toast} onDone={hideToast} /> : null}
     </SafeAreaView>
   );
 }

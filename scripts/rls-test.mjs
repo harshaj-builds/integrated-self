@@ -76,6 +76,7 @@ async function seed(u, itemId, experimentId) {
     no_moment_events: await one('no_moment_events', { user_id: u.id, assignment_id: assignment.id, date: '2026-11-30' }),
     resets: await one('resets', { user_id: u.id, completed_steps: 4, caught: 'early' }),
     moments: await one('moments', { user_id: u.id, text: 'private moment' }),
+    checkins: await one('checkins', { user_id: u.id, session_id: randomUUID(), item_ids: [itemId], local_date: '2026-11-30' }),
     peer_invites: await one('peer_invites', { user_id: u.id, relationship: 'friend' }),
   };
 }

@@ -2,12 +2,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronLeft, ErrorView, LoadingView, Screen, t } from '@/components';
+import { practiceTitle } from '@/wheel/copy';
 import { FUNCTIONS, isLocked, STAGE_NAMES, type FunctionCode, type Stage } from '@/engine';
 import { useAsync } from '@/lib/useAsync';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadExperiments, loadWeek, startNextWeek, swapTo, toEngine, type ExperimentRow } from '@/week/data';
 
 type Filter = 'stage' | 'all' | 'other';
+
+/** "Unlocks at Practicing: Name the mood in the room out loud, and 2 more" (docs/spec.md "Empty states"). */
+function unlocksLine(all: ExperimentRow[]): string {
+  const locked = all.filter((e) => e.unlock_stage === all[0]!.unlock_stage); // the next unlock only
+  const shown = locked.slice(0, 2).map(practiceTitle);
+  const more = locked.length - shown.length;
+  const list = more > 0 ? `${shown.join(', ')}, and ${more} more` : shown.join(' and ');
+  return `Unlocks at ${STAGE_NAMES[locked[0]!.unlock_stage!]}: ${list}`;
+}
 
 // docs/mockups/Experiment library.png. mode=next comes from Week summary ("Pick from the library").
 // function=<code> comes from the empty Practice tab ("Browse the library"): that function, all stages.
@@ -112,7 +122,7 @@ export default function Library() {
       {lockedHere.length && lockedHere[0]!.unlock_stage ? (
         <View style={styles.locked}>
           <Text style={t.bodyStrong}>{`${lockedHere.length} more unlock at ${STAGE_NAMES[lockedHere[0]!.unlock_stage!]}`}</Text>
-          {lockedHere[0]!.short_text ? <Text style={t.secondary}>{`Harder versions, like ${lockedHere[0]!.short_text}.`}</Text> : null}
+          <Text style={t.secondary}>{unlocksLine(lockedHere)}</Text>
         </View>
       ) : null}
     </Screen>

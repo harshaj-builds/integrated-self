@@ -17,6 +17,8 @@ import { appendFileSync } from 'node:fs';
 import { adminClient, loadEnv } from './_admin.mjs';
 
 export const DEMO_EMAIL = 'demo+review@integratedself.app';
+/** Session of the latest Fe test, so the Test result screen can be opened for it. */
+export const DEMO_FE_TEST_SESSION = 'de300000-0000-4000-8000-00000000fe05';
 
 if (!process.argv.includes('--confirm-demo')) {
   console.error('Refusing to run: this writes to the only Supabase project. Re-run with --confirm-demo.');
@@ -75,7 +77,7 @@ must(await admin.from('users').insert({
 }), 'users');
 
 // Readings (S at the time). Fe: baseline, test, two check-ins, test (docs/mockups/Fe · Progress.png).
-type R = { fn: string; source: 'baseline' | 'test' | 'checkin'; score: number; daysAgo: number };
+type R = { fn: string; source: 'baseline' | 'test' | 'checkin'; score: number; daysAgo: number; session?: string };
 const readings: R[] = [
   { fn: 'Ti', source: 'baseline', score: 3.6, daysAgo: 49 },
   { fn: 'Ne', source: 'baseline', score: 2.6, daysAgo: 49 },
@@ -86,10 +88,10 @@ const readings: R[] = [
   { fn: 'Fe', source: 'test', score: 1.2, daysAgo: 27 },
   { fn: 'Fe', source: 'checkin', score: 1.23, daysAgo: 16 },
   { fn: 'Fe', source: 'checkin', score: 1.26, daysAgo: 9 },
-  { fn: 'Fe', source: 'test', score: 1.5, daysAgo: 5 },
+  { fn: 'Fe', source: 'test', score: 1.5, daysAgo: 5, session: DEMO_FE_TEST_SESSION },
 ];
 must(await admin.from('readings').insert(readings.map((r) => ({
-  user_id: id, function: r.fn, source: r.source, score: r.score, created_at: at(r.daysAgo).toISOString(),
+  user_id: id, function: r.fn, source: r.source, score: r.score, created_at: at(r.daysAgo).toISOString(), session_id: r.session ?? null,
 }))), 'readings');
 
 // Current state: latest test or baseline score, stage from the stage rule (already settled).

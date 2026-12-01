@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { completeMagicLink } from '@/auth';
+import { afterSignIn } from '@/onboarding/flow';
 import { colors, fonts } from '@/theme';
 
 // Target of the magic link: integratedself://auth/callback?code=...
@@ -14,7 +15,8 @@ export default function AuthCallback() {
     if (ran.current || !params.code) return;
     ran.current = true;
     completeMagicLink(params.code)
-      .then(() => router.replace('/today'))
+      .then(() => afterSignIn())
+      .then((route) => router.replace(route))
       .catch((e: Error) => setError(e.message));
   }, [params.code]);
 

@@ -37,7 +37,7 @@ export default function DeleteAccount() {
     try {
       await deleteMyAccount();
       router.dismissAll();
-      router.replace('/save-progress');
+      router.replace('/welcome');
     } catch (e) {
       Alert.alert((e as Error).message);
       setBusy(null);

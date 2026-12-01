@@ -5,10 +5,13 @@ import { FALLBACK_CONFIG, loadConfig, parseConfig } from '../config.ts';
 describe('config', () => {
   it('server seed in the migration equals FALLBACK_CONFIG', () => {
     const dir = 'supabase/migrations';
-    const sql = readdirSync(dir).filter((f) => f.endsWith('_engine.sql')).map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+    const sql = readdirSync(dir).sort().map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
     const m = sql.match(/insert into public\.app_config \(id, values\) values \(1, '(.+)'::jsonb\)/);
     expect(m).not.toBeNull();
-    expect(JSON.parse(m![1]!)).toEqual(FALLBACK_CONFIG);
+    // Apply later `values = values || '{...}'::jsonb` updates in migration order.
+    let seed = JSON.parse(m![1]!);
+    for (const u of sql.matchAll(/set values = values \|\| '(.+?)'::jsonb/g)) seed = { ...seed, ...JSON.parse(u[1]!) };
+    expect(seed).toEqual(FALLBACK_CONFIG);
   });
 
   it('matches the "Tunable parameters" table', () => {

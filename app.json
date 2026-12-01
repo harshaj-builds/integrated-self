@@ -45,7 +45,14 @@
           "iosUrlScheme": "com.googleusercontent.apps.723172086359-0m0u41qi59710pnek5jpvip0j9lkf50i"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#4B3F9E"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

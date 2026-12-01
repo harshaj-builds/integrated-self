@@ -109,6 +109,7 @@ export type Database = {
           created_at: string
           function: Database["public"]["Enums"]["function_code"]
           id: string
+          is_sample: boolean
           sort_order: number
           stage: number
           steps: Json
@@ -120,6 +121,7 @@ export type Database = {
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
           id?: string
+          is_sample?: boolean
           sort_order?: number
           stage: number
           steps?: Json
@@ -131,6 +133,7 @@ export type Database = {
           created_at?: string
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
+          is_sample?: boolean
           sort_order?: number
           stage?: number
           steps?: Json
@@ -237,7 +240,7 @@ export type Database = {
       items: {
         Row: {
           active: boolean
-          bank_version: number
+          bank_version: string
           created_at: string
           function: Database["public"]["Enums"]["function_code"]
           id: string
@@ -247,7 +250,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
-          bank_version?: number
+          bank_version?: string
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
           id?: string
@@ -257,7 +260,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          bank_version?: number
+          bank_version?: string
           created_at?: string
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
@@ -618,6 +621,7 @@ export type Database = {
           followup_enabled: boolean
           id: string
           name: string | null
+          onboarding_completed_at: string | null
           reminder_time: string
           timezone: string
           type: string | null
@@ -632,6 +636,7 @@ export type Database = {
           followup_enabled?: boolean
           id: string
           name?: string | null
+          onboarding_completed_at?: string | null
           reminder_time?: string
           timezone?: string
           type?: string | null
@@ -646,6 +651,7 @@ export type Database = {
           followup_enabled?: boolean
           id?: string
           name?: string | null
+          onboarding_completed_at?: string | null
           reminder_time?: string
           timezone?: string
           type?: string | null
@@ -685,12 +691,21 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      apply_scoring: {
+        Args: {
+          p_focus: Json
+          p_readings: Json
+          p_session: string
+          p_states: Json
+          p_user: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       focus_set_by: "system" | "user"
       function_code: "Ti" | "Te" | "Fi" | "Fe" | "Ni" | "Ne" | "Si" | "Se"
-      item_kind: "baseline" | "test" | "checkin" | "peer"
+      item_kind: "baseline" | "test" | "checkin" | "peer" | "finder"
       reading_source: "baseline" | "test" | "checkin"
       reset_caught: "early" | "partway" | "after"
       reset_followup: "yes" | "little" | "no"
@@ -824,7 +839,7 @@ export const Constants = {
     Enums: {
       focus_set_by: ["system", "user"],
       function_code: ["Ti", "Te", "Fi", "Fe", "Ni", "Ne", "Si", "Se"],
-      item_kind: ["baseline", "test", "checkin", "peer"],
+      item_kind: ["baseline", "test", "checkin", "peer", "finder"],
       reading_source: ["baseline", "test", "checkin"],
       reset_caught: ["early", "partway", "after"],
       reset_followup: ["yes", "little", "no"],

@@ -1,0 +1,77 @@
+import Svg, { Circle, Path, Polyline, Rect } from 'react-native-svg';
+import { colors } from '@/theme';
+
+type P = { size?: number; color?: string };
+
+export const ChevronLeft = ({ size = 24, color = colors.text }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="15 5 8 12 15 19" />
+  </Svg>
+);
+
+export const ChevronRight = ({ size = 20, color = colors.textSecondary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="9 5 16 12 9 19" />
+  </Svg>
+);
+
+/** Welcome mark: four-point star in a ring. */
+export const StarMark = ({ size = 64, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+    <Circle cx={32} cy={32} r={29} stroke={color} strokeWidth={3} />
+    <Path d="M32 12 L36 28 L52 32 L36 36 L32 52 L28 36 L12 32 L28 28 Z" fill={color} />
+  </Svg>
+);
+
+/** Welcome illustration: lotus with a base line. */
+export const Lotus = ({ width = 200 }: { width?: number }) => (
+  <Svg width={width} height={width * 0.62} viewBox="0 0 200 124" fill="none">
+    <Path d="M100 98 C70 100 30 98 2 86 C35 80 75 84 100 98 Z" fill={colors.selectedFill} stroke={colors.illustrationStroke} strokeWidth={1.5} />
+    <Path d="M100 98 C130 100 170 98 198 86 C165 80 125 84 100 98 Z" fill={colors.selectedFill} stroke={colors.illustrationStroke} strokeWidth={1.5} />
+    <Path d="M100 98 C78 84 54 64 42 40 C70 46 92 66 100 98 Z" fill={colors.illustrationFill} stroke={colors.illustrationStroke} strokeWidth={1.5} />
+    <Path d="M100 98 C122 84 146 64 158 40 C130 46 108 66 100 98 Z" fill={colors.illustrationFill} stroke={colors.illustrationStroke} strokeWidth={1.5} />
+    <Path d="M100 98 C86 72 86 30 100 2 C114 30 114 72 100 98 Z" fill={colors.illustrationFillStrong} stroke={colors.illustrationStroke} strokeWidth={1.5} />
+    <Rect x={48} y={114} width={104} height={3} rx={1.5} fill={colors.illustrationFillStrong} />
+  </Svg>
+);
+
+export const AppleLogo = ({ size = 20, color = colors.onPrimary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+    <Path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.9-1.1-2.9-4.2zM13.9 5.2c.7-.9 1.2-2.1 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z" />
+  </Svg>
+);
+
+/** Google mark as drawn in the mockup: a single-colour outline G. */
+export const GoogleMark = ({ size = 22, color = colors.text }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
+    <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+    <Path d="M12 12h8" />
+  </Svg>
+);
+
+export const MailIcon = ({ size = 22, color = colors.text }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round">
+    <Rect x={3} y={5} width={18} height={14} rx={2} />
+    <Polyline points="3 7 12 13 21 7" />
+  </Svg>
+);
+
+export const RetryIcon = ({ size = 32, color = colors.primary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M20 12a8 8 0 1 1-2.3-5.6" />
+    <Polyline points="20 4 20 9 15 9" />
+  </Svg>
+);
+
+export const OfflineIcon = ({ size = 24, color = colors.warningText }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
+    <Path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0" />
+    <Path d="M3 3l18 18" />
+  </Svg>
+);
+
+export const Check = ({ size = 18, color = colors.onPrimary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="5 12.5 10 17 19 7" />
+  </Svg>
+);

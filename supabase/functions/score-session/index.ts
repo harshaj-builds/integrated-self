@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
         focusRow = { function: d.function, phase: d.phase, started_at: sameFn && last ? last.started_at : nowIso };
       }
 
-      if (kind === 'test' && userRes.data.type_source === 'quick_finder' && !userRes.data.type_suggested_at) {
+      if (kind === 'test' && userRes.data.type_source === 'finder' && !userRes.data.type_suggested_at) {
         // Top of the main four right after each test, oldest first.
         const all = [
           ...(readingsRes.data ?? []).map((r) => ({ function: r.function as FunctionCode, source: r.source, score: Number(r.score), date: localDateOf(r.created_at, tz), createdAt: r.created_at })),
@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
           }
         }
         suggestedType = typeSuggestion({
-          type, source: 'quick_finder', alreadySuggested: false, topAfterEachTest: tops,
+          type, source: 'finder', alreadySuggested: false, topAfterEachTest: tops,
           consecutive: cfg.typeSuggestionConsecutiveTests,
         });
       }

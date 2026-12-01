@@ -1,4 +1,6 @@
 import { supabase } from '@/db/client';
+import { cancelAll } from '@/notifications';
+import { clearLocal } from '@/onboarding/store';
 
 /** Asks the server for a JSON export. Returns a download link valid for 24 hours. */
 export async function exportMyData(): Promise<{ url: string; expires_at: string }> {
@@ -13,5 +15,7 @@ export async function exportMyData(): Promise<{ url: string; expires_at: string 
 export async function deleteMyAccount(): Promise<void> {
   const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
   if (error) throw error;
+  clearLocal();
+  await cancelAll();
   await supabase.auth.signOut({ scope: 'local' });
 }

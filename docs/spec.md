@@ -104,6 +104,34 @@ Notes:
 - `tries`, `no_moment_events`, `moments` and `peer_responses` have no path into `readings` in v1
 - Every client write carries an idempotency key so offline queues can replay safely
 
+## Onboarding before an account exists
+
+The type choice and baseline happen before sign-in, so they live on the device until the person has an account; the server stays the source of truth.
+
+- The type choice and each baseline answer are saved on the device as they are given, so closing the app mid-baseline resumes where it stopped
+- The starting wheel is drawn on the device with the shared engine. Nothing is sent to any server before sign-in
+- After sign-in, the type and answers are uploaded once, with an idempotency key, and score-session writes the real readings. The server result is the truth: if it differs from the local wheel, the server version is shown without comment
+- If the person signs in to an account that already finished onboarding, that account's data is kept and the local answers are discarded, never merged or overwritten. Today shows one line: "Welcome back. We kept your existing wheel."
+- If the person never signs in, the local answers are deleted after 30 days
+- All local onboarding data is cleared after a successful upload and on sign-out
+
+## Type finder
+
+The quick finder ("Not sure of my type") asks 16 two-option questions and returns a best-guess type, never a verdict.
+
+- Each option is tagged with one function. Each of the 8 functions appears in exactly 4 options across the 16 questions
+- About half the questions set opposite-axis functions against each other (Ti vs Fe, Ne vs Si, Te vs Fi, Ni vs Se); the rest set different-axis functions against each other
+- Every type is scored: for each of its main four, the number of picks for that function times its position weight (position 1 = 4, 2 = 3, 3 = 2, 4 = 1). The highest total wins
+- If the runner-up is within 10% of the winner, both are shown with one line each and the person chooses. Otherwise the winner is shown with "Not quite right? See other close matches"
+- The result always says it is a best guess that can be changed any time in Settings
+- How the type was set is saved on the users row: picked, finder, or changed later
+
+## Notification copy
+
+- **Daily reminder**: title "Today's experiment"; body is the experiment text from the database, cut at the last full word with "..." if over 110 characters. No active experiment means no notification that day. Tapping it opens Today
+- **Reset follow-up**: title "Quick check"; body "Did your \<local time> reset help?". Sent only if the follow-up setting is on. Tapping it opens the Reset follow-up screen
+- Never more than 2 notifications a day. No streak, guilt or "you missed" wording
+
 ## Test and baseline scoring
 
 A test score is the mean of 12 timing answers, each worth the midpoint of the stage it describes, so a person who picks "later, when I think back" every time scores 1.5, the middle of Noticing.

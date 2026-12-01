@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import { supabase } from '@/db/client';
+import { clearLocal } from '@/onboarding/store';
 import { ensureUserRow } from './profile';
 
 /** Deep link the magic link returns to. Add this exact URL in Supabase redirect URLs. */
@@ -109,6 +110,9 @@ export async function completeMagicLink(code: string): Promise<void> {
   await ensureUserRow(null);
 }
 
+/** Signs out and clears all local onboarding data (docs/spec.md). */
 export async function signOut(): Promise<void> {
+  clearLocal();
+  await import('@/notifications').then((n) => n.cancelAll()).catch(() => {});
   await supabase.auth.signOut();
 }

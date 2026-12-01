@@ -1,8 +1,8 @@
 /**
  * Every number from docs/spec.md. The server copy (table public.app_config) is the
  * source of truth; FALLBACK_CONFIG is used only when the server cannot be reached
- * and nothing is cached. Keep FALLBACK_CONFIG identical to the seed in
- * supabase/migrations/*_engine.sql (a test enforces this).
+ * and nothing is cached. Keep FALLBACK_CONFIG identical to the seed plus later
+ * `values || '{...}'` updates in supabase/migrations (a test enforces this).
  */
 
 export type EngineConfig = {
@@ -55,6 +55,12 @@ export type EngineConfig = {
   outsideViewMinPeople: number;
   // Quick finder
   typeSuggestionConsecutiveTests: number;
+  finderQuestions: number;
+  finderCloseMatchRatio: number;
+  // Onboarding and notifications
+  localOnboardingRetentionDays: number;
+  maxNotificationsPerDay: number;
+  reminderBodyMaxChars: number;
 };
 
 export const FALLBACK_CONFIG: EngineConfig = {
@@ -97,6 +103,11 @@ export const FALLBACK_CONFIG: EngineConfig = {
   onPurposeMinTries: 2,
   outsideViewMinPeople: 2,
   typeSuggestionConsecutiveTests: 2,
+  finderQuestions: 16,
+  finderCloseMatchRatio: 0.1,
+  localOnboardingRetentionDays: 30,
+  maxNotificationsPerDay: 2,
+  reminderBodyMaxChars: 110,
 };
 
 /** Merges server values over the fallback, ignoring unknown keys and wrong types. */

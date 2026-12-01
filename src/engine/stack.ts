@@ -90,13 +90,13 @@ export function typeWithTop(type: PersonalityType, fn: FunctionCode): Personalit
  */
 export function typeSuggestion(args: {
   type: PersonalityType;
-  source: 'picked' | 'quick_finder';
+  source: 'picked' | 'finder' | 'changed';
   alreadySuggested: boolean;
   topAfterEachTest: FunctionCode[];
   consecutive: number;
 }): PersonalityType | null {
   const { type, source, alreadySuggested, topAfterEachTest, consecutive } = args;
-  if (source !== 'quick_finder' || alreadySuggested) return null;
+  if (source !== 'finder' || alreadySuggested) return null;
   const last = topAfterEachTest.slice(-consecutive);
   if (last.length < consecutive) return null;
   const fn = last[0]!;

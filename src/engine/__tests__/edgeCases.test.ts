@@ -29,7 +29,7 @@ describe('User changes type', () => {
 });
 
 describe('Type came from the quick finder', () => {
-  const base = { type: 'INTP' as const, source: 'quick_finder' as const, alreadySuggested: false, consecutive: cfg.typeSuggestionConsecutiveTests };
+  const base = { type: 'INTP' as const, source: 'finder' as const, alreadySuggested: false, consecutive: cfg.typeSuggestionConsecutiveTests };
   it('suggests the matching type after 2 tests in a row put another function on top', () => {
     expect(topOfMainFour('INTP', { Ti: 2.5, Ne: 3.2, Si: 2.0, Fe: 1.5 })).toBe('Ne');
     expect(typeSuggestion({ ...base, topAfterEachTest: ['Ti', 'Ne', 'Ne'] })).toBe('ENTP');

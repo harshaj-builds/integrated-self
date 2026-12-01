@@ -29,7 +29,7 @@ export default function Settings() {
         onPress={async () => {
           await signOut();
           router.dismissAll();
-          router.replace('/save-progress');
+          router.replace('/welcome');
         }}
         accessibilityRole="button"
       >

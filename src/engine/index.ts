@@ -1,6 +1,7 @@
 export * from './config.ts';
 export * from './dates.ts';
 export * from './experiments.ts';
+export * from './finder.ts';
 export * from './focus.ts';
 export * from './nudges.ts';
 export * from './progress.ts';

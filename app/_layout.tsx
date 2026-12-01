@@ -5,7 +5,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { AuthProvider } from '@/auth';
+import { supabase } from '@/db/client';
+import { refreshConfig } from '@/lib/config';
+import { listenForTaps, syncDailyReminders } from '@/notifications';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -24,6 +28,24 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
+
+  // Notification taps open their screen; config and reminders refresh on sign-in and on open.
+  useEffect(() => {
+    const stopTaps = listenForTaps();
+    const refresh = () =>
+      refreshConfig()
+        .then((cfg) => syncDailyReminders(cfg))
+        .catch(() => {});
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') refresh();
+    });
+    const app = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    return () => {
+      stopTaps();
+      data.subscription.unsubscribe();
+      app.remove();
+    };
+  }, []);
 
   if (!loaded && !error) return null;
 

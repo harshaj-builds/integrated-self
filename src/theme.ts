@@ -16,6 +16,24 @@ export const colors = {
   danger: '#A8301A',
   /** Apple button fill on docs/mockups/Save your progress.png. */
   appleButton: '#1F1A3D',
+  /** Lavender fill of info boxes and the selected option (mockups: Baseline question, Starting wheel reveal). */
+  tint: '#E6E1F4',
+  selectedFill: '#ECE8F8',
+  /** Disabled primary button (Type picker "Continue" before a pick). */
+  primaryDisabled: '#D0C9E8',
+  onPrimaryDisabled: '#4A4370',
+  /** Progress bar track and inactive step dashes. */
+  track: '#DAD5EA',
+  /** Unselected radio ring and dashed outlines (non-text, 3:1 against white). */
+  control: '#7F7996',
+  /** Offline banner (docs/mockups/Error state.png). */
+  warningFill: '#FFF3E3',
+  warningBorder: '#F2D9A8',
+  warningText: '#6B3D00',
+  /** Welcome illustration (lotus). Decorative only. */
+  illustrationFill: '#CDC4F0',
+  illustrationFillStrong: '#B3A6E6',
+  illustrationStroke: '#7E6BD6',
 } as const;
 
 export const functionCodes = ['Ti', 'Ne', 'Si', 'Fe', 'Te', 'Ni', 'Se', 'Fi'] as const;
@@ -44,10 +62,21 @@ export const fonts = {
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
+/** Type scale in points, read off the 2x mockups. Text scales with Dynamic Type. */
+export const type = {
+  display: 36,
+  title: 30,
+  heading: 22,
+  bodyLarge: 17,
+  body: 16,
+  small: 15,
+  caption: 13,
+} as const;
+
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 
 /** Minimum tap target, in points. Every pressable must meet this. */
 export const minTapTarget = 44;
 
-export const theme = { colors, functionColors, fonts, spacing, radius, minTapTarget } as const;
+export const theme = { colors, functionColors, fonts, spacing, type, radius, minTapTarget } as const;
 export type Theme = typeof theme;

@@ -6,7 +6,7 @@ import { revokeToken } from '../_shared/apple.ts';
 // Children before parents. peer_responses go with their invites.
 const USER_TABLES = [
   'tries', 'no_moment_events', 'responses', 'readings', 'function_state', 'focus',
-  'assignments', 'resets', 'moments', 'checkins',
+  'assignments', 'resets', 'moments', 'checkins', 'ai_reads',
 ] as const;
 
 Deno.serve(async (req) => {

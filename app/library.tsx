@@ -22,13 +22,14 @@ function unlocksLine(all: ExperimentRow[]): string {
 // docs/mockups/Experiment library.png. mode=next comes from Week summary ("Pick from the library").
 // function=<code> comes from the empty Practice tab ("Browse the library"): that function, all stages.
 export default function Library() {
-  const { mode, function: fnParam } = useLocalSearchParams<{ mode?: 'next'; function?: string }>();
+  const { mode, function: fnParam, filter: filterParam } = useLocalSearchParams<{ mode?: 'next'; function?: string; filter?: 'stage' }>();
   const pinned = (FUNCTIONS as readonly string[]).includes(fnParam ?? '') ? (fnParam as FunctionCode) : undefined;
   const q = useAsync(async () => {
     const [d, all] = await Promise.all([loadWeek(), loadExperiments()]);
     return { d, all };
   }, []);
-  const [filter, setFilter] = useState<Filter>(pinned ? 'all' : 'stage');
+  // Pinned to a function: all stages, unless ?filter=stage (Reflect, when it is the focus).
+  const [filter, setFilter] = useState<Filter>(pinned && filterParam !== 'stage' ? 'all' : 'stage');
   const [busy, setBusy] = useState<string | null>(null);
 
   if (q.loading) return <LoadingView />;

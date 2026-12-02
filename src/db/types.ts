@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_reads: {
+        Row: {
+          created_at: string
+          id: string
+          local_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          local_date: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          local_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_config: {
         Row: {
           id: number
@@ -355,34 +385,40 @@ export type Database = {
       }
       moments: {
         Row: {
-          ai_read: string | null
           created_at: string
           fit_feedback: string | null
           id: string
           idempotency_key: string
           kind: string | null
+          read: Json | null
+          read_status: string
           text: string
+          title: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          ai_read?: string | null
           created_at?: string
           fit_feedback?: string | null
           id?: string
           idempotency_key?: string
           kind?: string | null
+          read?: Json | null
+          read_status?: string
           text: string
+          title?: string | null
           user_id: string
         }
         Update: {
-          ai_read?: string | null
           created_at?: string
           fit_feedback?: string | null
           id?: string
           idempotency_key?: string
           kind?: string | null
+          read?: Json | null
+          read_status?: string
           text?: string
+          title?: string | null
           user_id?: string
         }
         Relationships: [
@@ -443,7 +479,9 @@ export type Database = {
           active: boolean
           created_at: string
           expires_at: string
+          function: Database["public"]["Enums"]["function_code"] | null
           id: string
+          invitee_name: string | null
           relationship: string | null
           token: string
           user_id: string
@@ -453,7 +491,9 @@ export type Database = {
           active?: boolean
           created_at?: string
           expires_at?: string
+          function?: Database["public"]["Enums"]["function_code"] | null
           id?: string
+          invitee_name?: string | null
           relationship?: string | null
           token?: string
           user_id: string
@@ -462,7 +502,9 @@ export type Database = {
           active?: boolean
           created_at?: string
           expires_at?: string
+          function?: Database["public"]["Enums"]["function_code"] | null
           id?: string
+          invitee_name?: string | null
           relationship?: string | null
           token?: string
           user_id?: string
@@ -757,6 +799,8 @@ export type Database = {
       }
       users: {
         Row: {
+          ai_consent: boolean | null
+          ai_consent_at: string | null
           created_at: string
           experiment_length_days: number
           followup_enabled: boolean
@@ -774,6 +818,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_consent?: boolean | null
+          ai_consent_at?: string | null
           created_at?: string
           experiment_length_days?: number
           followup_enabled?: boolean
@@ -790,6 +836,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_consent?: boolean | null
+          ai_consent_at?: string | null
           created_at?: string
           experiment_length_days?: number
           followup_enabled?: boolean

@@ -264,10 +264,32 @@ async function topUpGroup4() {
   console.log(`check-in questions added: ${add.length}`);
 }
 
+// Group 5: peer questions for the outside view. 6 per function; {name} is the inviter's first name.
+// The first Fe question is docs/mockups/Invitee web form.png; the rest are samples.
+const PEER_SCALE = ['Never', 'Rarely', 'Sometimes', 'Often', 'Almost always'].map((label, i) => ({ label, level: i }));
+const PEER_MOCK = { Fe: 'When someone shares a problem, how often does {name} ask what would help before offering a fix?' };
+async function topUpGroup5() {
+  const wanted = FNS.flatMap((f) => SITUATION[f].concat(SITUATION[f]).map((sit, i) => ({
+    function: f, kind: 'peer', options: PEER_SCALE, bank_version: 'sample',
+    stem: i === 0 && PEER_MOCK[f] ? PEER_MOCK[f] : `[Sample ${f} ${i + 1}] When ${sit}, how often does {name} notice it in the moment?`,
+  })));
+  const have = await admin.from('items').select('stem').eq('kind', 'peer');
+  if (have.error) throw have.error;
+  const stems = new Set(have.data.map((r) => r.stem));
+  const add = wanted.filter((w) => !stems.has(w.stem));
+  // Insert one at a time so created_at keeps the mockup question first.
+  for (const row of add) {
+    const r = await admin.from('items').insert(row);
+    if (r.error) throw r.error;
+  }
+  console.log(`peer questions added: ${add.length}`);
+}
+
 const existing = await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample');
 if ((existing.count ?? 0) > 0) {
   console.log(`Items and experiments already present (${existing.count} items); left as they are.`);
   await topUpGroup4();
+  await topUpGroup5();
   process.exit(0);
 }
 
@@ -276,6 +298,7 @@ if (i.error) throw i.error;
 const e = await admin.from('experiments').insert(experiments).select('id');
 if (e.error) throw e.error;
 await topUpGroup4();
+await topUpGroup5();
 const rc = await admin.from('reset_content').insert(resetContent).select('type');
 if (rc.error) throw rc.error;
 

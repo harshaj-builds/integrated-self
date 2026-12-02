@@ -72,13 +72,14 @@ export function resetsHelp(resets: ResetRow[], today: LocalDate, cfg: EngineConf
   return { helped: answered.filter((r) => r.followup === 'yes' || r.followup === 'little').length, answered: answered.length };
 }
 
-export type TryWithFunction = { localDate: LocalDate; feel: 'awkward' | 'okay' | 'good'; experimentFunction: FunctionCode };
+/** feel is null when the person skipped the feel question: counted as a try, not as okay or good. */
+export type TryWithFunction = { localDate: LocalDate; feel: 'awkward' | 'okay' | 'good' | null; experimentFunction: FunctionCode };
 
 /** "You use <Function> on purpose": all tries on the focus function's experiments, 30 days. Show at 2+. */
 export function useOnPurpose(tries: TryWithFunction[], focus: FunctionCode, today: LocalDate, cfg: EngineConfig) {
   const mine = tries.filter((t) => t.experimentFunction === focus && within(t.localDate, today, cfg.onPurposeWindowDays));
   if (mine.length < cfg.onPurposeMinTries) return null;
-  return { function: focus, tries: mine.length, okayOrGood: mine.filter((t) => t.feel !== 'awkward').length };
+  return { function: focus, tries: mine.length, okayOrGood: mine.filter((t) => t.feel === 'okay' || t.feel === 'good').length };
 }
 
 export type PeerAnswer = { itemId: string; value: number; respondentId: string };

@@ -68,6 +68,8 @@ export default function RootLayout() {
         <Stack.Screen name="reset-followup" options={modal} />
         <Stack.Screen name="path" />
         <Stack.Screen name="all-eight" />
+        <Stack.Screen name="moment" />
+        <Stack.Screen name="invite" />
         <Stack.Screen name="reset" options={modal} />
         <Stack.Screen name="check-in" options={modal} />
         <Stack.Screen name="test" options={modal} />

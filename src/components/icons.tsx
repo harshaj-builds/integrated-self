@@ -1,4 +1,4 @@
-import Svg, { Circle, Path, Polyline, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 import { colors } from '@/theme';
 
 type P = { size?: number; color?: string };
@@ -140,5 +140,23 @@ export const CheckCircleIcon = ({ size = 22, color = colors.primary }: P) => (
 export const DashedCircle = ({ size = 22, color = colors.control }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.8} strokeDasharray="3 3" />
+  </Svg>
+);
+
+/** Progress source line marker (docs/mockups/Progress.png). */
+export const InfoIcon = ({ size = 14, color = colors.textSecondary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
+    <Circle cx={12} cy={12} r={9.5} />
+    <Line x1={12} y1={11} x2={12} y2={16.5} />
+    <Circle cx={12} cy={7.6} r={0.6} fill={color} />
+  </Svg>
+);
+
+/** "Share invite link" (docs/mockups/Invite someone.png). */
+export const ShareIcon = ({ size = 22, color = colors.onPrimary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Polyline points="8 7 12 3 16 7" />
+    <Line x1={12} y1={3} x2={12} y2={15} />
+    <Path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
   </Svg>
 );

@@ -42,6 +42,10 @@ describe('progress cards', () => {
     expect(useOnPurpose(tries, 'Fe', '2026-11-30', cfg)).toEqual({ function: 'Fe', tries: 2, okayOrGood: 1 });
     expect(useOnPurpose(tries, 'Ti', '2026-11-30', cfg)).toBeNull();
   });
+  it('on purpose: a try with the feel skipped counts as a try, not as okay or good', () => {
+    const t = (feel: 'okay' | null) => ({ localDate: '2026-11-20', feel, experimentFunction: 'Fe' as const });
+    expect(useOnPurpose([t('okay'), t(null), t(null)], 'Fe', '2026-11-30', cfg)).toEqual({ function: 'Fe', tries: 3, okayOrGood: 1 });
+  });
   it('outside view: combined only, 2+ people', () => {
     expect(outsideView([{ itemId: 'i', value: 2, respondentId: 'a' }], cfg)).toBeNull();
     expect(outsideView([{ itemId: 'i', value: 2, respondentId: 'a' }, { itemId: 'i', value: 4, respondentId: 'b' }], cfg))

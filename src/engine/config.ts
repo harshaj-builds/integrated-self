@@ -82,6 +82,13 @@ export type EngineConfig = {
   testMaxRepeats: number;
   /** Check-in questions are not repeated within this many weeks. */
   checkinRepeatWeeks: number;
+  /** Reflect: AI reads per person per local day. */
+  aiReadsPerDay: number;
+  /** Outside view: questions per invite, and seconds per question for "About N sec left". */
+  peerItemsPerInvite: number;
+  peerSecondsPerQuestion: number;
+  /** Invite links are this plus the token (after #, so it never reaches server logs). */
+  inviteLinkBase: string;
 };
 
 export const FALLBACK_CONFIG: EngineConfig = {
@@ -144,6 +151,10 @@ export const FALLBACK_CONFIG: EngineConfig = {
   resultSameThreshold: 0.05,
   testMaxRepeats: 4,
   checkinRepeatWeeks: 8,
+  aiReadsPerDay: 5,
+  peerItemsPerInvite: 6,
+  peerSecondsPerQuestion: 15,
+  inviteLinkBase: 'https://integratedself.app/invite/#',
 };
 
 /** Merges server values over the fallback, ignoring unknown keys and wrong types. */
@@ -157,6 +168,8 @@ export function parseConfig(raw: unknown): EngineConfig {
       if (Array.isArray(v) && v.length === 5 && v.every((x) => typeof x === 'number' && Number.isFinite(x))) {
         out.itemValues = v as number[];
       }
+    } else if (typeof FALLBACK_CONFIG[key] === 'string') {
+      if (typeof v === 'string' && v.length > 0) (out as Record<string, unknown>)[key] = v;
     } else if (typeof v === 'number' && Number.isFinite(v)) {
       (out as Record<string, unknown>)[key] = v;
     }

@@ -192,6 +192,38 @@ async function main() {
     const u = await A.client.from('users').update({ name: 'Alice' }).eq('id', A.id).select();
     check('update own users row works', !u.error && u.data.length === 1, errMsg(u));
   }
+  console.log('\n-- Reflect: fit, delete, consent, ai_reads (A on own rows) --');
+  {
+    const fit = await A.client.from('moments').update({ fit_feedback: 'yes' }).eq('id', rowsA.moments.id).select();
+    check('update own moments.fit_feedback works', !fit.error && fit.data.length === 1, errMsg(fit));
+    const badFit = await A.client.from('moments').update({ fit_feedback: 'maybe' }).eq('id', rowsA.moments.id).select();
+    check('moments.fit_feedback outside yes/not_quite is rejected', !!badFit.error, errMsg(badFit));
+    const read = await A.client.from('moments').update({ read_status: 'ok', read: { title: 'x' } }).eq('id', rowsA.moments.id).select();
+    check('update own moments.read is blocked', denied(read), errMsg(read));
+    const fake = await A.client.from('moments').insert({ user_id: A.id, text: 'x', kind: 'decision', read_status: 'ok', read: null }).select();
+    check('moment with read_status ok and no read is rejected', !!fake.error, errMsg(fake));
+    const long = await A.client.from('moments').insert({ user_id: A.id, text: 'x'.repeat(1001), kind: 'decision' }).select();
+    check('moment text over 1,000 characters is rejected', !!long.error, errMsg(long));
+    const badKind = await A.client.from('moments').insert({ user_id: A.id, text: 'x', kind: 'rant' }).select();
+    check('moment with an unknown kind is rejected', !!badKind.error, errMsg(badKind));
+    const extra = await A.client.from('moments').insert({ user_id: A.id, text: 'to delete', kind: 'surprise' }).select().single();
+    const del = await A.client.from('moments').delete().eq('id', extra.data?.id).select();
+    check('delete own moment works', !del.error && del.data.length === 1, errMsg(del));
+    const c = await A.client.from('users').update({ ai_consent: true, ai_consent_at: new Date().toISOString() }).eq('id', A.id).select('ai_consent');
+    check('update own users.ai_consent works', !c.error && c.data[0]?.ai_consent === true, errMsg(c));
+    const ar = await A.client.from('ai_reads').select('*');
+    check('read ai_reads is denied (server only)', !!ar.error, errMsg(ar));
+    const aw = await A.client.from('ai_reads').insert({ user_id: A.id, local_date: '2026-11-30' }).select();
+    check('insert ai_reads is denied (server only)', !!aw.error, errMsg(aw));
+    const noC = await callFn('reflect-read', B.token, { text: 'hello', kind: 'decision' });
+    check('reflect-read without consent is rejected', noC.status === 403, `status ${noC.status}`);
+    const anonR = await callFn('reflect-read', null, { text: 'hello', kind: 'decision' });
+    check('reflect-read without sign-in is rejected', anonR.status === 401, `status ${anonR.status}`);
+    const longName = await A.client.from('peer_invites').insert({ user_id: A.id, relationship: 'friend', invitee_name: 'x'.repeat(41) }).select();
+    check('invite with a name over 40 characters is rejected', !!longName.error, errMsg(longName));
+    const badRel = await A.client.from('peer_invites').insert({ user_id: A.id, relationship: 'boss', invitee_name: 'Maya' }).select();
+    check('invite with an unknown relationship is rejected', !!badRel.error, errMsg(badRel));
+  }
   for (const t of ['items', 'experiments']) {
     const r = await A.client.from(t).select('id');
     check(`read ${t} works`, !r.error && r.data.length >= 1, errMsg(r));

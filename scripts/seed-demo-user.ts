@@ -132,4 +132,59 @@ await assignment('Say thanks out loud for one specific thing each day.', 16, 'do
 // This week: day 3 of 7, 2 tries logged (Today, Fe · Practice "This week").
 await assignment('When someone shares a problem, ask what would help before offering a fix.', 2, 'active', ['okay', 'good']);
 
+
+// Progress (docs/mockups/Progress.png): resets with "How early did you catch it?" and the 1-hour check.
+const resets: { daysAgo: number; caught: string; followup: string | null }[] = [
+  { daysAgo: 1, caught: 'early', followup: 'yes' },
+  { daysAgo: 3, caught: 'early', followup: 'little' },
+  { daysAgo: 6, caught: 'partway', followup: 'no' },
+  { daysAgo: 9, caught: 'early', followup: 'yes' },
+  { daysAgo: 12, caught: 'after', followup: null },
+  { daysAgo: 33, caught: 'after', followup: null },
+  { daysAgo: 37, caught: 'partway', followup: null },
+  { daysAgo: 41, caught: 'early', followup: null },
+  { daysAgo: 44, caught: 'after', followup: null },
+  { daysAgo: 47, caught: 'after', followup: null },
+];
+must(await admin.from('resets').insert(resets.map((r) => ({
+  user_id: id, started_at: at(r.daysAgo).toISOString(), created_at: at(r.daysAgo).toISOString(), completed_steps: 4, caught: r.caught, followup: r.followup,
+}))), 'resets');
+
+// Reflect (docs/mockups/Reflect.png, What was in play.png): three saved moments with reads.
+const moments = [
+  {
+    daysAgo: 8, kind: 'conversation', title: 'A teammate went quiet',
+    text: 'A teammate shared a problem. I jumped straight to solutions and they went quiet.',
+    functions: [
+      { code: 'Ti', strength: 'Strong', line: 'You broke the problem down quickly and looked for the flaw.' },
+      { code: 'Ne', strength: 'Moderate', line: 'You came up with several possible fixes at once.' },
+      { code: 'Fe', strength: 'Light', line: 'Little attention went to how your teammate was feeling.' },
+    ],
+    try_next_time: 'Before offering a fix, ask "What would help most right now?" Then listen for one full minute.',
+  },
+  {
+    daysAgo: 14, kind: 'decision', title: 'Went along with a plan I doubted',
+    text: 'The team picked a plan I thought had a gap. I said nothing so the meeting could end on a good note.',
+    functions: [
+      { code: 'Fe', strength: 'Strong', line: 'You kept the mood in the room easy for everyone.' },
+      { code: 'Ti', strength: 'Light', line: 'Your doubt about the gap stayed unspoken.' },
+    ],
+    try_next_time: 'Name one concern in a single sentence, then ask what others think of it.',
+  },
+  {
+    daysAgo: 22, kind: 'decision', title: 'Could not decide on the trip',
+    text: 'I kept finding new places to go and could not settle on one, so we booked nothing.',
+    functions: [
+      { code: 'Ne', strength: 'Strong', line: 'Every option opened up more options.' },
+      { code: 'Si', strength: 'Light', line: 'What you enjoyed on past trips did not come into it.' },
+    ],
+    try_next_time: 'Write down the one thing you liked most on your last trip, and pick the place that has it.',
+  },
+];
+must(await admin.from('moments').insert(moments.map((m) => ({
+  user_id: id, kind: m.kind, title: m.title, text: m.text, read_status: 'ok',
+  read: { title: m.title, functions: m.functions, try_next_time: m.try_next_time }, fit_feedback: null,
+  created_at: at(m.daysAgo).toISOString(),
+}))), 'moments');
+
 console.log(`Demo account ready on ${url}: ${DEMO_EMAIL} (user ${id.slice(0, 8)}...).`);

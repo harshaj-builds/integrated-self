@@ -84,7 +84,7 @@ Raw answers are stored once and never edited; scores and stages are derived from
 
 | Table | Key fields | Written by |
 | --- | --- | --- |
-| users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days | Onboarding, Settings |
+| users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days, ai\_consent, ai\_consent\_at | Onboarding, Settings |
 | items | id, function, kind (baseline, test, checkin, peer), stem, options with level per option, active, bank\_version | Content team |
 | responses | id, user\_id, item\_id, value, session\_id, source, created\_at | Baseline, tests, check-ins |
 | readings | id, user\_id, function, source (baseline, test, checkin), score, standard\_error, created\_at | Scoring job after each session |
@@ -96,8 +96,9 @@ Raw answers are stored once and never edited; scores and stages are derived from
 | checkins | id, user\_id, session\_id, item\_ids, local\_date | Weekly check-in (one row per finished check-in) |
 | no\_moment\_events | id, assignment\_id, date | "No moment yet" button |
 | resets | id, user\_id, started\_at, completed\_steps, caught (early, partway, after), followup (yes, little, no, null) | Stress reset, 1-hour follow-up |
-| moments | id, user\_id, text, kind, ai\_read, fit\_feedback, created\_at | Reflect |
-| peer\_invites, peer\_responses | invite: id, user\_id, relationship, expires\_at, active. response: invite\_id, item\_id, value | Invite, web form |
+| moments | id, user\_id, text, kind (decision, conversation, surprise), title, read (JSON), read\_status (ok, declined, limit, safety), fit\_feedback (yes, not\_quite), created\_at | Reflect (stored only when saved) |
+| ai\_reads | id, user\_id, local\_date | reflect-read (daily limit; server only) |
+| peer\_invites, peer\_responses | invite: id, user\_id, invitee\_name, relationship (coworker, friend, partner, family), function, expires\_at, active. response: invite\_id, item\_id, value | Invite, web form |
 
 Notes:
 
@@ -397,7 +398,7 @@ Every number on Progress comes from one stored answer type and is hidden until t
 | You catch stress sooner | Resets answered "Early" among the last 5 answered resets; compare with the same count for resets started in the previous calendar month | resets.caught (Reset step 4) | Last 5 answered | At least 3 answered resets |
 | \<Function> score chart | Daily S for the focus function; test readings as diamond markers; y-axis labelled with stage bands | readings | 8 weeks | At least 2 readings |
 | Your resets help | Follow-ups answered "Yes" or "A little" divided by follow-ups answered | resets.followup (1-hour check) | 30 days | At least 3 answered follow-ups |
-| You use \<Function> on purpose | Tries on the focus function's experiments, and how many felt okay or good | tries.feel | 30 days | At least 2 tries |
+| You use \<Function> on purpose | Tries on the focus function's experiments, and how many felt okay or good (a try with the feel skipped counts as a try, not as okay or good) | tries.feel | 30 days | At least 2 tries |
 | Outside view | Mean peer answer per item, shown only as a combined value | peer\_responses | All time | At least 2 people responded |
 
 Rules:
@@ -405,6 +406,71 @@ Rules:
 - A card below its threshold is hidden, never shown as zero
 - Comparisons ("Was 1 of 5 in October") appear only when the comparison period also meets the threshold
 - Peer answers are shown beside the user's own reading and never feed S in v1
+
+## Reflect copy
+
+Reflect is optional. A read is a lens, not a verdict, and never changes a score.
+
+### Describe a moment (docs/mockups/Reflect.png)
+
+- Title "Reflect", line "Optional. Make sense of a moment whenever you want to."
+- Card: "Describe a moment", placeholder "A conversation, a decision, a reaction...", up to 1,000 characters; "What kind of moment?" with Decision, Conversation, Surprise; button "See what was in play", enabled once there is text and a kind
+- Under the button: "Private to you. The read is made by AI. How we handle it", which links to https://integratedself.app/privacy.html
+- "Saved moments": newest first; each row shows the title, the date and the read's functions as chips in Strong, Moderate, Light order. Swipe left (or the VoiceOver Delete action) to delete
+
+### AI consent
+
+- Shown the first time someone taps "See what was in play" (the person has not answered yet). Nothing is sent before an answer
+- Title "Use AI for this read?"; body "To write the read, the text of this moment and its kind are sent to Anthropic, our AI provider. Your name, email, wheel and other moments are not sent."; buttons "Allow AI reads" and "Not now"
+- The choice and its time are stored on users (ai\_consent, ai\_consent\_at). "Not now" saves the moment without a read. While the answer is "Not now", "See what was in play" saves the moment without a read. The Privacy and data toggle changes the same setting
+
+### What was in play (docs/mockups/What was in play.png)
+
+- Title "What was in play", pill "AI read · a lens, not a verdict", card "What happened · <date>" with the moment's text
+- "Functions in play": one to three functions, each with its name, Strong, Moderate or Light, and one line
+- "Try next time" box with one suggestion
+- "Does this read fit?" with "Yes" and "Not quite"; the choice stays selected and is stored with the moment (it can be changed on a saved moment)
+- "Reads are suggestions. They never change your wheel; only tests and check-ins do."
+- Buttons "Find an experiment for this" and "Save". Nothing is stored until one of them is tapped; going back without either discards the read. "Find an experiment for this" saves the moment and opens the experiment library for the function marked Light; if that function is the current focus, the library opens at its current stage. "Save" saves and returns to Reflect
+- A saved moment opens the same screen with its saved read and fit answer, plus "Delete"
+- Delete (swipe or the Delete button) asks "Delete this moment?" with "This can't be undone.", "Delete" and "Cancel". Delete removes the moment, its read and its fit answer
+
+### The read
+
+- Made by the reflect-read Edge Function with Claude Sonnet 5.5 (claude-sonnet-5-5), structured output, low effort. The prompt keeps it to the person's own words, no diagnosis, no scores or stages
+- Title: a short past-tense summary, at most 40 characters, no period. A moment without a read uses its first line, cut at a word, at most 40 characters, with "..." when cut
+- Daily limit: 5 reads per person per local day (app\_config.aiReadsPerDay). Past the limit nothing is sent; the moment is saved and Reflect shows "You've used today's reads. Your moment is saved; try again tomorrow."
+- Safety: if the moment describes self-harm, a crisis or danger (or the request is declined), no function analysis is returned. The moment is saved, never gets a read, and shows "This sounds like a lot to carry. Reflect isn't the right tool for this moment. Please reach out to someone you trust or a professional."
+- Offline or a failed read: the moment stays in the form; the offline banner shows when the network is the cause, and the button reads "Try again" otherwise
+
+## Outside view copy
+
+### Invite someone (docs/mockups/Invite someone.png)
+
+- Title "Get an outside view", line "Someone who sees you often can spot changes you miss."
+- "Their first name" (required, up to 40 characters); "How do they know you?" with Coworker, Friend, Partner, Family (required)
+- Card "What they see": "<6> questions about things they have observed, about <2> minutes", "A web page; no app or account needed", "Never your wheel, notes or reflections". "What you see": "Answers combined once <2> people respond, so no single answer stands out"
+- Button "Share invite link" opens the share sheet with "Could you answer <6> quick questions about me? It takes about <2> minutes. <link>"
+- "The link expires in 14 days. You can turn it off any time." Turning an invite off lives in Settings
+- The invite is about the current focus function. The link is https://integratedself.app/invite/#<token> (app\_config.inviteLinkBase); the token is after # so it never reaches server logs
+
+### Invitee web form (docs/mockups/Invitee web form.png)
+
+- Header "Integrated Self", "Web · no app needed"; line "<Name> asked for your view on a few things you may have seen." <Name> is the inviter's first name only
+- "Question <n> of <6>", "About <N> sec left" (15 seconds per question left, counting the current one)
+- 6 peer questions about the invite's function, with <Name> in the question; answers Never, Rarely, Sometimes, Often, Almost always (stored as 0 to 4) and "I have not seen this" (not stored). Button "Next"
+- Footer: "<Name> only sees answers combined with at least one other person's. We do not ask for your email. Privacy", linking to https://integratedself.app/privacy.html
+- After the last question: "Thanks. Your answers are saved." then "<Name> only sees answers combined with at least one other person's. You can close this page."
+- Invalid, expired or turned-off link: "This link has expired or was turned off." then "Ask the person who sent it for a new one."
+- If loading or sending fails: "Try again"
+- peer-submit accepts browser calls only from https://integratedself.app
+
+## Privacy: AI reads
+
+- A read sends Anthropic only the moment's text and its kind. It never sends the person's name, email, type, wheel, scores or other moments
+- Nothing is sent before the person allows AI reads; the answer and its time are stored, and can be changed in Privacy and data
+- The read is returned to the phone and stored only if the person saves the moment. The server keeps only a count of reads per day for the limit (ai\_reads), deleted with the account
+- Server logs never include the moment's text
 
 ## Empty states
 
@@ -453,6 +519,9 @@ Every number in this spec is a starting value to tune after the beta, so keep th
 | Repeats allowed from the last test | 4 | Test item draw |
 | Check-in no-repeat window | 8 weeks | Check-in question draw |
 | "About the same" on the test result | change under 0.05 | Test result |
+| AI reads per person per day | 5 | Reflect |
+| Peer questions per invite | 6 | Outside view |
+| Seconds per peer question | 15 | Invitee web form |
 
 ### Open decisions
 

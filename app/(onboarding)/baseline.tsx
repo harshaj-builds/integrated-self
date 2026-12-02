@@ -8,6 +8,7 @@ import { useAsync } from '@/lib/useAsync';
 import { loadItems } from '@/onboarding/items';
 import { newKey, readLocal, shuffle, writeLocal, type LocalOnboarding } from '@/onboarding/store';
 import { colors, fonts, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 const SECONDS_PER_QUESTION = 10; // "a 2-minute baseline" across 12 questions
 
@@ -56,6 +57,7 @@ export default function Baseline() {
   function next() {
     if (index + 1 < items.length) return go(index + 1);
     writeLocal((cur) => ({ ...cur, baseline: { ...cur.baseline!, completedAt: new Date().toISOString() } }));
+    track('onboarding_step_completed', { step: 'baseline' });
     router.push('/wheel-reveal');
   }
 

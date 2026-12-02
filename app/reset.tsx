@@ -12,6 +12,7 @@ import { scheduleResetFollowup } from '@/notifications';
 import { newKey } from '@/onboarding/store';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadReset, type ResetData } from '@/week/reset';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Reset 1 · Pause.png .. Reset 4 · Check.png, docs/spec.md "Stress reset".
 const DISCLAIMER = 'This reset is for everyday stress. If you are struggling, reach out to a professional or someone you trust.';
@@ -72,6 +73,7 @@ export default function Reset() {
   };
   const done = async () => {
     await save(completed + 1, caught, d.followupEnabled && askLater);
+    track('reset_completed', { caught: caught ?? 'none' });
     router.back();
   };
 

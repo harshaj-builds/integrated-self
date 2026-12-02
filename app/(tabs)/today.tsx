@@ -14,6 +14,7 @@ import { newKey, takeWelcomeBack } from '@/onboarding/store';
 import { colors, fonts, functionColors, minTapTarget, radius, spacing, type } from '@/theme';
 import { fnLabel, greeting, measureLine, pathCard, triesLogged } from '@/week/copy';
 import { loadWeek, startProposed, type WeekData } from '@/week/data';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Today.png
 export default function Today() {
@@ -177,6 +178,7 @@ function FocusCard({ d, onChanged }: { d: WeekData; onChanged: () => void }) {
               setBusy(true);
               try {
                 await enqueue('no_moment_events', { user_id: d.uid, assignment_id: cur.id, date: d.today, idempotency_key: newKey() });
+                track('no_moment_logged', {});
                 onChanged();
               } finally { setBusy(false); }
             }}

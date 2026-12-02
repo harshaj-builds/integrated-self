@@ -8,6 +8,7 @@ import {
 import { refreshConfig } from '@/lib/config';
 import { newKey } from '@/onboarding/store';
 import { pending } from '@/lib/queue';
+import { analyticsEnabled, STAGE_NAMES, track } from '@/telemetry/analytics';
 
 export type ExperimentRow = {
   id: string;
@@ -217,6 +218,14 @@ export async function suggestedNext(d: WeekData): Promise<ExperimentRow | null> 
   return (data as unknown as ExperimentRow) ?? null;
 }
 
+/** Usage data (only when switched on): the started experiment's function and stage, never its text. */
+async function trackStarted(experimentId: string | null) {
+  if (!experimentId || !analyticsEnabled()) return;
+  const { data } = await supabase.from('experiments').select('function, stage').eq('id', experimentId).single();
+  const stage = data ? STAGE_NAMES[data.stage - 1] : undefined;
+  if (data && stage) track('experiment_started', { function: data.function, stage });
+}
+
 /** A new week starts the day after the last day, or today if that has passed. */
 export function nextStart(a: Pick<AssignmentRow, 'start_date' | 'length_days'>, today: LocalDate): LocalDate {
   const dayAfter = addDays(a.start_date, a.length_days);
@@ -239,12 +248,14 @@ export async function startNextWeek(d: WeekData, old: AssignmentRow, choice: Nex
     length_days: d.lengthDays, status: 'active', idempotency_key: newKey(),
   });
   if (e2) throw e2;
+  await trackStarted(experimentId).catch(() => {});
 }
 
 /** "Start this experiment": the proposed assignment becomes this week's, from today. */
 export async function startProposed(a: AssignmentRow, today: LocalDate) {
   const { error } = await supabase.from('assignments').update({ status: 'active', start_date: today }).eq('id', a.id);
   if (error) throw error;
+  await trackStarted(a.experiment_id).catch(() => {});
 }
 
 /**
@@ -266,4 +277,5 @@ export async function swapTo(d: WeekData, experimentId: string) {
     status: 'active', idempotency_key: newKey(),
   });
   if (e2) throw e2;
+  await trackStarted(experimentId).catch(() => {});
 }

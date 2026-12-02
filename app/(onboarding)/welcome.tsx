@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Lotus, Screen, StarMark, t } from '@/components';
 import { spacing } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Welcome.png
 export default function Welcome() {
@@ -10,7 +11,7 @@ export default function Welcome() {
       contentStyle={styles.content}
       footer={
         <>
-          <Button label="Get started" onPress={() => router.push('/type-picker')} />
+          <Button label="Get started" onPress={() => { track('onboarding_step_completed', { step: 'welcome' }); router.push('/type-picker'); }} />
           <Button label="I already have an account" variant="link" onPress={() => router.push('/sign-in')} />
           <Text style={[t.caption, t.center]}>A lens for self-reflection, not a diagnosis.</Text>
         </>

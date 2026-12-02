@@ -6,6 +6,7 @@ import { useAsync } from '@/lib/useAsync';
 import { createInvite, shareText, type Relationship } from '@/progress/invite';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadWeek } from '@/week/data';
+import { track } from '@/telemetry/analytics';
 
 const RELATIONSHIPS: { key: Relationship; label: string }[] = [
   { key: 'coworker', label: 'Coworker' },
@@ -38,7 +39,8 @@ export default function Invite() {
       const key = `${name.trim()}|${rel}`;
       const link = made?.key === key ? made.link : await createInvite(d.uid, name, rel!, d.focus?.function ?? null, cfg);
       setMade({ key, link });
-      await Share.share({ message: shareText(cfg, link) });
+      const res = await Share.share({ message: shareText(cfg, link) });
+      if (res.action === Share.sharedAction) track('invite_shared', {});
     } catch (e) {
       setError(e);
     } finally {

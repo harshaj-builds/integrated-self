@@ -9,6 +9,7 @@ import { byStrength, deleteMoment, getDraft, LIMIT_LINE, loadMoment, retryRead, 
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadWeek } from '@/week/data';
 import { shortDate } from '@/wheel/copy';
+import { track } from '@/telemetry/analytics';
 
 export const SAFETY_LINE = "This sounds like a lot to carry. Reflect isn't the right tool for this moment. Please reach out to someone you trust or a professional.";
 
@@ -81,6 +82,7 @@ export default function WhatWasInPlay() {
       setRetrying(true);
       setNotice(null);
       try {
+        track('ai_read_requested', { kind: moment.kind });
         const r = await retryRead(moment.id!);
         if (r.status === 'limit') setNotice(LIMIT_LINE);
         else if (r.status === 'gone') router.back();

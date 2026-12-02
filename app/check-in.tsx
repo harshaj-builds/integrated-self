@@ -7,6 +7,7 @@ import { loadCheckin, submitCheckin } from '@/assess/data';
 import { useAsync } from '@/lib/useAsync';
 import { queueToast } from '@/lib/toast';
 import { colors, radius, spacing } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Weekly check-in.png. Answers stay in memory until the last question; closing discards them.
 export default function CheckIn() {
@@ -50,6 +51,7 @@ export default function CheckIn() {
     setSaving(true);
     try {
       await submitCheckin(data, next); // saved on the phone even when offline
+      track('checkin_completed', { picks_count: Object.values(next).reduce((n, p) => n + p.length, 0) });
       queueToast('Check-in saved');
       router.back();
     } catch (e) {

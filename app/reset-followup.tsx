@@ -5,6 +5,7 @@ import { Button, InfoBox, ModalHeader, Screen, t } from '@/components';
 import { supabase } from '@/db/client';
 import { flush } from '@/lib/queue';
 import { colors, fonts, radius, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 const ANSWERS = [
   { key: 'yes', label: 'Yes' },
@@ -26,6 +27,7 @@ export default function ResetFollowup() {
       await flush(); // the reset itself may still be waiting to sync
       const { error } = await supabase.from('resets').update({ followup: answer }).eq('id', id).is('followup', null);
       if (error) throw error;
+      track('reset_followup_answered', { answer });
       router.back();
     } catch (e) {
       Alert.alert((e as Error).message);

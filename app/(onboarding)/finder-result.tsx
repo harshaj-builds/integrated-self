@@ -6,6 +6,7 @@ import { finderResult, FUNCTION_NAMES, mainFour, type PersonalityType } from '@/
 import { cachedConfig } from '@/lib/config';
 import { readLocal, writeLocal } from '@/onboarding/store';
 import { colors, fonts, radius, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 // No mockup. Built from docs/spec.md "Type finder" with the copy given there.
 function TypeCard({ ty, selected, onPress }: { ty: PersonalityType; selected: boolean; onPress: () => void }) {
@@ -45,6 +46,7 @@ export default function FinderResult() {
       typeSource: 'finder',
       baseline: cur.type === chosen ? cur.baseline : undefined,
     }));
+    track('onboarding_step_completed', { step: 'finder' });
     router.push('/baseline');
   }
 

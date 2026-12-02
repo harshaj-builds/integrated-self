@@ -486,6 +486,40 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - The read is returned to the phone and stored only if the person saves the moment. The server keeps only a count of reads per day for the limit (ai\_reads), deleted with the account
 - Server logs never include the moment's text
 
+## Privacy: crash reports and usage data
+
+### Crash reports (Sentry), always on
+
+- Sent when the app crashes or hits an unexpected error: the error type and message, the stack trace (file, function and line in the app's code), the app version and build, the device model, the OS and its version, and whether it is a development or production build
+- The only identity is the internal user id (a random UUID). Never the name, email, Apple or Google account, device name or IP-derived location
+- Every report is cleaned on the phone before it is sent: no breadcrumbs, extra data, request data or tags; Postgres error text that echoes a row, key values, emails and long quoted text are removed from messages
+- Not collected: screenshots, view hierarchy, session replay, performance tracing, session tracking, failed network requests
+- Source maps are uploaded during EAS builds (SENTRY\_AUTH\_TOKEN, a build-time secret that is never in the app)
+
+### Usage data (PostHog), off by default
+
+- Privacy and data has the switch "Share anonymous usage data", "Helps us improve; never includes your writing". It is off until the person turns it on, and the choice is kept on the phone (a reinstall or new phone starts with it off)
+- While it is off, nothing is sent and no analytics client is started. Turning it off stops sending and resets the phone's analytics id
+- Only these events, with fixed-value properties and never free text:
+
+| Event | Properties |
+| --- | --- |
+| onboarding\_step\_completed | step: welcome, type, finder, baseline, wheel, account or reminders |
+| experiment\_started | function (code), stage (name) |
+| try\_logged | feel: awkward, okay, good or skipped |
+| no\_moment\_logged | none |
+| checkin\_completed | picks\_count (number) |
+| test\_completed | function (code) |
+| reset\_completed | caught: early, partway, after or none |
+| reset\_followup\_answered | answer: yes, little or no |
+| ai\_read\_requested | kind: decision, conversation or surprise |
+| ai\_consent\_answered | allowed (true or false) |
+| invite\_shared | none |
+
+- Each event also carries what the PostHog SDK adds: an analytics id, a session id, the time, the app version and build, the device type, manufacturer and model, the OS and its version, whether it is a simulator, the language setting and the time zone. GeoIP lookup is off
+- The only identity is the internal user id, set once the person is signed in. No name, email or other person properties
+- Not collected: autocapture of taps or screens, screen names, app open and close events, session replay, error tracking, feature flags, surveys
+
 ## Settings copy
 
 ### Settings (docs/mockups/Settings.png)
@@ -496,6 +530,7 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - The lens card: "Cognitive functions are a lens for self-reflection, not a clinical or scientific measure. If you are struggling, a professional or someone you trust can help more than an app."
 - "Log out", "Delete account"
 - Not in v1: the 988 row (no 988 rows anywhere) and "Experiment length" (experiments stay 7 days, set by app\_config)
+- Development builds only: a "Send test crash" row that sends a test error to Sentry. Never in preview or App Store builds
 - Edit name: sheet "Your name" (up to 40 characters), "Save", "Cancel"
 - Daily reminder: sheet "Daily reminder" with the time picker, "Save" (turns reminders on at that time) and, while on, "Turn off reminders". "Not now" in onboarding also turns them off. While off, no daily reminder is scheduled
 - Your type: the onboarding type grid ("Which type are you?", "Continue"), then "Change your type to <TYPE>?" with "Your wheel, path and focus will be rearranged around the new type. Your scores stay.", "Change type" and "Cancel". Focus is recomputed at once (no 14-day minimum) and applies from the next week's experiment; a "type changed" marker is stored for the wheel history
@@ -508,9 +543,8 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - "What we store": "Your type, test and check-in answers, your wheel history, the tries you log, reset answers, and any moments or notes you write."
 - "Who can see it": "Only you. People you invite answer questions about you, but never see your data."
 - "AI reads in Reflect": "When you tap "See what was in play", that one moment's text and its kind are sent to Anthropic, our AI provider, to write the read. Your name, email, wheel and other moments are not sent." Retention and training terms are added after legal review
-- Switch "AI reads in Reflect", "Off means moments are saved without a read" (the same setting as the Reflect consent sheet); row "Outside view invites"
+- Switch "AI reads in Reflect", "Off means moments are saved without a read" (the same setting as the Reflect consent sheet); switch "Share anonymous usage data", "Helps us improve; never includes your writing", off by default (see "Privacy: crash reports and usage data"); row "Outside view invites"
 - "Export my data", "Your download opens now. The link works for 24 hours.", "Delete account and all data"
-- Not in v1: "Share anonymous usage data" (the app has no analytics)
 
 ### How this works (docs/mockups/How this works.png)
 

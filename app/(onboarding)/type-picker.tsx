@@ -5,6 +5,7 @@ import { Button, Screen, StepHeader, t, TypeGrid } from '@/components';
 import type { PersonalityType } from '@/engine';
 import { readLocal, writeLocal } from '@/onboarding/store';
 import { spacing } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Type picker.png
 export default function TypePicker() {
@@ -19,6 +20,7 @@ export default function TypePicker() {
       // A different type changes the main four, so the baseline starts over.
       baseline: cur.type === picked ? cur.baseline : undefined,
     }));
+    track('onboarding_step_completed', { step: 'type' });
     router.push('/baseline');
   }
 

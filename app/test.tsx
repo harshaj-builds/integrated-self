@@ -8,6 +8,7 @@ import { minutesLeft, type FunctionCode } from '@/engine';
 import { useAsync } from '@/lib/useAsync';
 import { newKey } from '@/onboarding/store';
 import { colors, fonts, functionColors, minTapTarget, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 // docs/mockups/Fe test question.png. Answers are saved on the phone as they are given and sent
 // only when all are answered, so Back can change one. "Save for later" and "<" keep progress.
@@ -54,6 +55,7 @@ export default function Test() {
     setSending(true);
     try {
       const { event } = await submitTest(cur);
+      track('test_completed', { function: cur.fn });
       router.replace({
         pathname: '/test-result',
         params: { function: cur.fn, session: cur.sessionId, ...(event ? { event: JSON.stringify(event) } : {}) },

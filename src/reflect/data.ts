@@ -3,6 +3,7 @@ import { cachedConfig } from '@/lib/config';
 import { dropQueued, enqueue, flush, pending } from '@/lib/queue';
 import type { FunctionCode } from '@/engine';
 import { newKey } from '@/onboarding/store';
+import { track } from '@/telemetry/analytics';
 
 // docs/spec.md "Reflect copy". Moments are stored only when saved; the AI read comes from the
 // reflect-read Edge Function, which sends Anthropic only the moment's text and kind.
@@ -79,11 +80,13 @@ export async function setConsent(allow: boolean) {
   const u = await uid();
   const { error } = await supabase.from('users').update({ ai_consent: allow, ai_consent_at: new Date().toISOString() }).eq('id', u);
   if (error) throw error;
+  track('ai_consent_answered', { allowed: allow });
 }
 
 export type ReadResult = { status: 'ok'; read: Read } | { status: 'limit' } | { status: 'safety' } | { status: 'no_consent' };
 
 export async function requestRead(text: string, kind: MomentKind): Promise<ReadResult> {
+  track('ai_read_requested', { kind });
   const { data, error } = await supabase.functions.invoke<ReadResult>('reflect-read', { body: { text, kind } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;

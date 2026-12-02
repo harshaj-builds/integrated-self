@@ -8,6 +8,7 @@ import { cachedConfig } from '@/lib/config';
 import { useAsync } from '@/lib/useAsync';
 import { requestPermission, syncDailyReminders } from '@/notifications';
 import { colors, fonts, radius, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 const toDate = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -54,6 +55,7 @@ export default function Reminders() {
       const { error } = await supabase.from('users').update(patch).eq('id', q.data!.id);
       if (error) throw error;
       if (turnOn && (await requestPermission())) await syncDailyReminders(cachedConfig());
+      track('onboarding_step_completed', { step: 'reminders' });
       router.replace('/today');
     } catch (e) {
       Alert.alert((e as Error).message);

@@ -11,6 +11,7 @@ import { cachedConfig } from '@/lib/config';
 import { afterSignIn } from '@/onboarding/flow';
 import { readLocal } from '@/onboarding/store';
 import { colors, fonts, radius, spacing, type } from '@/theme';
+import { track } from '@/telemetry/analytics';
 
 /** Starting wheel from local answers, with the shared engine. Nothing leaves the device. */
 function localWheel() {
@@ -40,6 +41,7 @@ export default function WheelReveal() {
   if (!w) return <Redirect href="/baseline" />;
 
   async function onSave() {
+    track('onboarding_step_completed', { step: 'wheel' });
     const { data } = await supabase.auth.getSession();
     if (!data.session) return router.push('/save-progress');
     // Already signed in (came back to finish onboarding): upload now.

@@ -42,3 +42,11 @@ Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep bu
 - Every number lives in `public.app_config` (seeded from `FALLBACK_CONFIG` in `src/engine/config.ts`; a test keeps them identical). Change numbers on the server, not in code.
 - Imports inside `src/engine` use explicit `.ts` extensions so Deno can bundle them.
 - `npm test` (Vitest) must pass; after backend changes also `npm run test:rls` and `npm run test:e2e`.
+
+## Crash reports and usage data
+
+- `src/telemetry/`: Sentry (`crash.ts`, always on, every event cleaned by `scrub.ts`) and PostHog (`analytics.ts`, off until "Share anonymous usage data" is turned on). Rules in docs/spec.md "Privacy: crash reports and usage data".
+- Send usage data only with `track()` and an event from `AnalyticsEvents`; properties are fixed values, never text a person wrote. Never call Sentry or PostHog directly elsewhere.
+- Public values live in `app.json` (`extra.sentryDsn`, `extra.posthogKey`, `extra.posthogHost`, and the Sentry plugin's `organization`). `SENTRY_AUTH_TOKEN` is an EAS secret, used only for the source map upload during builds.
+- Local native builds (xcodebuild, `expo run:ios`) have no auth token: set `SENTRY_DISABLE_AUTO_UPLOAD=true`.
+

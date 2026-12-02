@@ -14,13 +14,16 @@ import { retryPendingReads } from '@/reflect/data';
 import { flush } from '@/lib/queue';
 import { listenForTaps, syncDailyReminders } from '@/notifications';
 import { startScreenshotDriver } from '@/dev/screenshotDriver';
+import { setAnalyticsUser } from '@/telemetry/analytics';
+import { initCrashReporting, setCrashUser, wrapRoot } from '@/telemetry/crash';
 import { colors } from '@/theme';
 
+initCrashReporting();
 SplashScreen.preventAutoHideAsync();
 
 const modal = { presentation: 'modal' as const };
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -43,7 +46,10 @@ export default function RootLayout() {
         .then((cfg) => syncDailyReminders(cfg))
         .catch(() => {});
     };
-    const { data } = supabase.auth.onAuthStateChange((event) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Crash reports and usage data carry the internal user id only.
+      setCrashUser(session?.user.id ?? null);
+      setAnalyticsUser(session?.user.id ?? null);
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') refresh();
     });
     const app = AppState.addEventListener('change', (s) => s === 'active' && refresh());
@@ -89,3 +95,5 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

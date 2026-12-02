@@ -52,6 +52,14 @@
         {
           "color": "#4B3F9E"
         }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "integrated-self",
+          "organization": "REPLACE_WITH_SENTRY_ORG_SLUG"
+        }
       ]
     ],
     "experiments": {
@@ -65,7 +73,10 @@
       },
       "eas": {
         "projectId": "3da6e684-2130-45b2-98b6-ee0e451b0834"
-      }
+      },
+      "sentryDsn": "",
+      "posthogKey": "",
+      "posthogHost": "https://us.i.posthog.com"
     },
     "owner": "hjain8253"
   }

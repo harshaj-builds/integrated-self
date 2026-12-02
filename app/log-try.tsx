@@ -8,6 +8,7 @@ import { useAsync } from '@/lib/useAsync';
 import { newKey } from '@/onboarding/store';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { FEELS } from '@/week/copy';
+import { track } from '@/telemetry/analytics';
 import { loadWeek } from '@/week/data';
 
 type Feel = (typeof FEELS)[number]['key'];
@@ -36,6 +37,7 @@ export default function LogTry() {
         user_id: d.uid, assignment_id: cur!.id, local_date: d.today, created_at: new Date().toISOString(),
         feel: withFeel ? feel : null, note: withFeel && note.trim() ? note.trim() : null, idempotency_key: newKey(),
       });
+      track('try_logged', { feel: withFeel && feel ? feel : 'skipped' });
       router.back();
     } finally {
       setBusy(false);

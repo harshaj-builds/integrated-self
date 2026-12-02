@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 import { supabase } from '@/db/client';
 import { ensureUserRow } from '@/auth/profile';
 import { clearLocal, readLocal, setWelcomeBack } from './store';
+import { track } from '@/telemetry/analytics';
 
 /** Where a signed-out person resumes, from what is saved on the device. */
 export function resumeRouteSignedOut(): Href {
@@ -65,6 +66,7 @@ export async function afterSignIn(typedName?: string | null): Promise<Href> {
     if (error) throw error;
     if (data?.status !== 'scored' && data?.status !== 'already_scored') throw new Error('Scoring failed');
     clearLocal();
+    track('onboarding_step_completed', { step: 'account' });
     return '/reminders';
   }
 

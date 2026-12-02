@@ -8,6 +8,7 @@ import { BackLink, Button, ErrorView, InfoBox, LoadingView, Screen, SettingsGrou
 import { flush, pendingCount } from '@/lib/queue';
 import { useAsync } from '@/lib/useAsync';
 import { loadSettings, setFollowup, setName, setReminder } from '@/settings/data';
+import { sendTestCrash } from '@/telemetry/crash';
 import { colors, fonts, radius, spacing, type } from '@/theme';
 
 const toDate = (hhmm: string) => {
@@ -115,6 +116,19 @@ export default function Settings() {
         <SettingsRow label="Export my data" onPress={busy ? undefined : onExport} />
         <SettingsRow label="How this works" onPress={() => router.push('/how-this-works')} />
       </SettingsGroup>
+
+      {__DEV__ ? (
+        // Development builds only (not in preview or App Store builds): checks the Sentry setup.
+        <SettingsGroup>
+          <SettingsRow
+            first label="Send test crash"
+            onPress={() => {
+              const id = sendTestCrash();
+              Alert.alert(id ? `Sent to Sentry: ${id.slice(0, 8)}` : 'Sentry is not set up (no DSN in app.json)');
+            }}
+          />
+        </SettingsGroup>
+      ) : null}
 
       <InfoBox>
         <Text style={t.body}>

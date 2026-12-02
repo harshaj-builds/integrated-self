@@ -7,13 +7,15 @@ import { BackLink, Button, ErrorView, LoadingView, Screen, SettingsGroup, Settin
 import { useAsync } from '@/lib/useAsync';
 import { setConsent } from '@/reflect/data';
 import { loadSettings } from '@/settings/data';
+import { analyticsEnabled, setAnalyticsEnabled } from '@/telemetry/analytics';
 import { colors, radius, spacing } from '@/theme';
 
-// docs/mockups/Privacy and data.png. No usage-data toggle in v1 (the app has no analytics).
+// docs/mockups/Privacy and data.png. "Share anonymous usage data" is kept on this phone and off by default.
 export default function Privacy() {
   const q = useAsync(loadSettings, []);
   useFocusEffect(useCallback(() => q.reload(), [q.reload]));
-  const [busy, setBusy] = useState<null | 'consent' | 'export'>(null);
+  const [busy, setBusy] = useState<null | 'consent' | 'export' | 'usage'>(null);
+  const [usage, setUsage] = useState(analyticsEnabled);
 
   if (q.loading && !q.data) return <LoadingView />;
   if (q.error || !q.data) return <ErrorView error={q.error} onRetry={q.reload} />;
@@ -27,6 +29,17 @@ export default function Privacy() {
     } catch (e) {
       Alert.alert((e as Error).message);
     } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleUsage(on: boolean) {
+    setBusy('usage');
+    setUsage(on);
+    try {
+      await setAnalyticsEnabled(on);
+    } finally {
+      setUsage(analyticsEnabled());
       setBusy(null);
     }
   }
@@ -73,6 +86,10 @@ export default function Privacy() {
         <SettingsRow
           first label="AI reads in Reflect" hint="Off means moments are saved without a read"
           toggle={{ value: d.aiConsent === true, onChange: toggleAi, disabled: busy === 'consent' }}
+        />
+        <SettingsRow
+          label="Share anonymous usage data" hint="Helps us improve; never includes your writing"
+          toggle={{ value: usage, onChange: toggleUsage, disabled: busy === 'usage' }}
         />
         <SettingsRow label="Outside view invites" onPress={() => router.push('/invites')} />
       </SettingsGroup>

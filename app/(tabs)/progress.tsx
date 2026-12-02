@@ -28,9 +28,10 @@ export default function Progress() {
         <Text style={t.display} accessibilityRole="header">Progress</Text>
         <Text style={[t.lead, styles.sub]}>What is changing in your life</Text>
 
-        {!d.catchStress && !d.chart && !d.resetsHelp && !d.onPurpose ? <SoonCard /> : null}
+        {/* First week (docs/spec.md "Empty states"): the soon card instead of the stats. */}
+        {d.firstWeek || (!d.catchStress && !d.chart && !d.resetsHelp && !d.onPurpose) ? <SoonCard /> : null}
 
-        {d.catchStress ? (
+        {!d.firstWeek && (d.catchStress) ? (
           <View style={styles.card}>
             <Text style={t.heading}>You catch stress sooner</Text>
             <Text style={t.bodyLarge}>{`In ${d.catchStress.early} of your last ${d.catchStress.total} resets, you started before it built up.`}</Text>
@@ -51,7 +52,7 @@ export default function Progress() {
           </View>
         ) : null}
 
-        {d.chart && fn ? (
+        {!d.firstWeek && (d.chart && fn) ? (
           <View style={styles.card}>
             <View style={styles.chartHead}>
               <Text style={[t.heading, styles.flex]}>{`${FUNCTION_NAMES[fn]} (${fn}) score`}</Text>
@@ -70,7 +71,7 @@ export default function Progress() {
           </View>
         ) : null}
 
-        {d.resetsHelp || d.onPurpose ? (
+        {!d.firstWeek && (d.resetsHelp || d.onPurpose) ? (
           <View style={[styles.card, styles.stack]}>
             {d.resetsHelp ? (
               <View style={styles.part}>

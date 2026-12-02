@@ -1,5 +1,5 @@
 import { supabase } from '@/db/client';
-import type { LocalItem } from './store';
+import { readLocal, writeLocal, type LocalItem, type LocalOnboarding } from './store';
 
 /**
  * Loads all active questions of one kind. Before sign-in this is read-only and
@@ -12,4 +12,26 @@ export async function loadItems(kind: 'finder' | 'baseline'): Promise<LocalItem[
   const { data, error } = await q.order('created_at');
   if (error) throw error;
   return (data ?? []).map(({ created_at: _c, ...i }) => i as unknown as LocalItem);
+}
+
+/**
+ * Drops saved onboarding progress whose questions are no longer active (for example after a
+ * content import replaced the question bank), so the person restarts that step with the
+ * current questions instead of seeing retired ones or failing to upload answers to them.
+ * Offline or on any error, nothing is dropped.
+ */
+export async function dropRetiredQuestions(): Promise<void> {
+  const local = readLocal();
+  const parts = (['baseline', 'finder'] as const).filter((k) => local?.[k]?.items.length);
+  for (const kind of parts) {
+    let current: LocalItem[];
+    try {
+      current = await loadItems(kind);
+    } catch {
+      return;
+    }
+    const ids = new Set(current.map((i) => i.id));
+    if (local![kind]!.items.every((i) => ids.has(i.id))) continue;
+    writeLocal(({ [kind]: _retired, ...rest }) => rest as LocalOnboarding);
+  }
 }

@@ -5,6 +5,7 @@ import { useAuth } from '@/auth';
 import { supabase } from '@/db/client';
 import { cachedConfig } from '@/lib/config';
 import { afterSignIn, resumeRouteSignedOut } from '@/onboarding/flow';
+import { dropRetiredQuestions } from '@/onboarding/items';
 import { purgeExpired } from '@/onboarding/store';
 
 /** Decides where the app opens: Today, or onboarding where it stopped. */
@@ -19,10 +20,11 @@ export default function Index() {
     setError(null);
     if (!session) {
       purgeExpired(cachedConfig().localOnboardingRetentionDays);
-      setRoute(resumeRouteSignedOut());
+      dropRetiredQuestions().finally(() => setRoute(resumeRouteSignedOut()));
       return;
     }
     (async () => {
+      await dropRetiredQuestions();
       const { data, error: e } = await supabase.from('users').select('onboarding_completed_at').eq('id', session.user.id).maybeSingle();
       if (e) throw e;
       setRoute(data?.onboarding_completed_at ? '/today' : await afterSignIn());

@@ -48,3 +48,6 @@ supabase/.env.local
 supabase/.env
 *.p8
 supabase/.temp/
+
+# Local database backups (may hold user data)
+backups/

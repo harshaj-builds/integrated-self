@@ -1,6 +1,10 @@
 // Checks every content CSV in content/final/ against content/schema.md and the launch minimums
 // (docs/spec.md). Reads nothing from the database and writes nothing.
 //
+// Files: one per function for every content type with a `function` column, named
+// <function>-<type>.csv (fe-test-items.csv), and one file for the others (checkin-questions.csv).
+// Each function file may only hold rows for its own function.
+//
 // Run: node scripts/validate-content.mjs [--dir content/final] [--schema content/schema.md]
 // Exit code 0 when everything passes, 1 when anything fails.
 
@@ -47,7 +51,9 @@ export function parseCsv(text) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Schema: the "## <file>.csv" sections of content/schema.md, their Key line and column table.
+// Schema: the "## <file>.csv" sections of content/schema.md ("## <function>-test-items.csv",
+// "## checkin-questions.csv"), their Key line and column table. Each content type is keyed by its
+// type name with underscores (test_items.csv), with `files` listing the real file for each function.
 
 const splitTableRow = (line) =>
   line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
@@ -83,8 +89,15 @@ export function loadSchema(path) {
   const files = {};
   let cur = null;
   for (const line of md) {
-    const h = line.match(/^## (\w+\.csv)\s*$/);
-    if (h) { cur = files[h[1]] = { columns: [], key: [] }; continue; }
+    const h = line.match(/^## (<function>-)?([a-z]+(?:-[a-z]+)*)\.csv\s*$/);
+    if (h) {
+      const perFunction = Boolean(h[1]);
+      cur = files[`${h[2].replaceAll('-', '_')}.csv`] = {
+        columns: [], key: [], perFunction,
+        files: perFunction ? FUNCTIONS.map((f) => ({ name: `${f.toLowerCase()}-${h[2]}.csv`, function: f })) : [{ name: `${h[2]}.csv`, function: null }],
+      };
+      continue;
+    }
     if (/^## /.test(line)) { cur = null; continue; }
     if (!cur) continue;
     const k = line.match(/^Key: (.+)$/);
@@ -99,6 +112,7 @@ export function loadSchema(path) {
   for (const [file, s] of Object.entries(files)) {
     if (!s.columns.length) throw new Error(`content/schema.md: ${file} has no column table`);
     for (const k of s.key) if (!s.columns.some((c) => c.name === k)) throw new Error(`content/schema.md: ${file} key column ${k} is not in its table`);
+    if (s.perFunction && !s.columns.some((c) => c.name === 'function')) throw new Error(`content/schema.md: ${file} is one file per function but has no function column`);
   }
   return files;
 }
@@ -115,56 +129,64 @@ export function validateContent({ dir = 'content/final', schemaPath = 'content/s
     errors.push(`${dir} does not exist`);
     return { errors, warnings, info, data };
   }
+  const expectedFiles = new Set(Object.values(schema).flatMap((s) => s.files.map((f) => f.name)));
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.csv'))) {
-    if (!schema[f]) warnings.push(`${f}: not a content type in content/schema.md; ignored`);
+    if (!expectedFiles.has(f)) warnings.push(`${f}: not a content file named in content/schema.md; ignored`);
   }
 
-  for (const [file, spec] of Object.entries(schema)) {
-    const path = join(dir, file);
-    if (!existsSync(path)) { errors.push(`${file}: missing`); continue; }
-    let parsed;
-    try { parsed = parseCsv(readFileSync(path, 'utf8')); } catch (e) { errors.push(`${file}: ${e.message}`); continue; }
-    if (!parsed.length) { errors.push(`${file}: empty (no header row)`); continue; }
-    const header = parsed[0].cells.map((h) => h.trim());
-    const err = (line, msg) => errors.push(`${file} line ${line}: ${msg}`);
-
-    const expected = spec.columns.map((c) => c.name);
-    const dupes = header.filter((h, i) => header.indexOf(h) !== i);
-    const missing = expected.filter((c) => !header.includes(c));
-    const unknown = header.filter((h) => !expected.includes(h));
-    if (dupes.length) err(1, `repeated column ${[...new Set(dupes)].join(', ')}`);
-    if (missing.length) err(1, `missing column ${missing.join(', ')}`);
-    if (unknown.length) err(1, `unknown column ${unknown.join(', ')} (see content/schema.md)`);
-    if (dupes.length || missing.length || unknown.length) continue;
-
+  for (const [type, spec] of Object.entries(schema)) {
     const rows = [];
     const keys = new Map();
-    for (const { cells, line } of parsed.slice(1)) {
-      if (cells.length > header.length) { err(line, `${cells.length} cells but ${header.length} columns (an unquoted comma?)`); continue; }
-      const row = Object.fromEntries(header.map((h, i) => [h, (cells[i] ?? '').trim()]));
-      for (const col of spec.columns) {
-        const v = row[col.name];
-        const at = `${col.name}`;
-        if (v === '') { if (col.required) err(line, `${at}: required`); continue; }
-        if (EM_DASH.test(v)) err(line, `${at}: contains an em dash`);
-        if (DEFICIT.test(v)) err(line, `${at}: contains "${v.match(DEFICIT)[1]}"; describe what happens, not what someone failed to do`);
-        const allowed = new Set(col.rules.map((r) => r.allow).filter(Boolean));
-        for (const p of v.match(PLACEHOLDER) ?? []) if (!allowed.has(p)) err(line, `${at}: placeholder ${p} is not allowed here`);
-        const entries = col.rules.some((r) => r.kind === 'list') ? v.split('|').map((x) => x.trim()) : [v];
-        if (entries.some((x) => x === '')) err(line, `${at}: empty entry in the list`);
-        for (const rule of col.rules) {
-          if (rule.kind === 'each') for (const x of entries.filter(Boolean)) { const r = rule.test(x); if (r !== true) err(line, `${at}: ${r}`); }
-          if (rule.kind === 'row') { const r = rule.test(v, row); if (r !== true) err(line, `${at}: ${r}`); }
+    let complete = true;
+    for (const { name: file, function: fileFunction } of spec.files) {
+      const path = join(dir, file);
+      if (!existsSync(path)) { errors.push(`${file}: missing`); complete = false; continue; }
+      let parsed;
+      try { parsed = parseCsv(readFileSync(path, 'utf8')); } catch (e) { errors.push(`${file}: ${e.message}`); complete = false; continue; }
+      if (!parsed.length) { errors.push(`${file}: empty (no header row)`); complete = false; continue; }
+      const header = parsed[0].cells.map((h) => h.trim());
+      const err = (line, msg) => errors.push(`${file} line ${line}: ${msg}`);
+
+      const expected = spec.columns.map((c) => c.name);
+      const dupes = header.filter((h, i) => header.indexOf(h) !== i);
+      const missing = expected.filter((c) => !header.includes(c));
+      const unknown = header.filter((h) => !expected.includes(h));
+      if (dupes.length) err(1, `repeated column ${[...new Set(dupes)].join(', ')}`);
+      if (missing.length) err(1, `missing column ${missing.join(', ')}`);
+      if (unknown.length) err(1, `unknown column ${unknown.join(', ')} (see content/schema.md)`);
+      if (dupes.length || missing.length || unknown.length) { complete = false; continue; }
+
+      for (const { cells, line } of parsed.slice(1)) {
+        if (cells.length > header.length) { err(line, `${cells.length} cells but ${header.length} columns (an unquoted comma?)`); continue; }
+        const row = Object.fromEntries(header.map((h, i) => [h, (cells[i] ?? '').trim()]));
+        if (fileFunction && row.function !== fileFunction && FUNCTIONS.includes(row.function)) {
+          err(line, `function: ${row.function} row in the ${fileFunction} file`);
         }
+        for (const col of spec.columns) {
+          const v = row[col.name];
+          const at = `${col.name}`;
+          if (v === '') { if (col.required) err(line, `${at}: required`); continue; }
+          if (EM_DASH.test(v)) err(line, `${at}: contains an em dash`);
+          if (DEFICIT.test(v)) err(line, `${at}: contains "${v.match(DEFICIT)[1]}"; describe what happens, not what someone failed to do`);
+          const allowed = new Set(col.rules.map((r) => r.allow).filter(Boolean));
+          for (const p of v.match(PLACEHOLDER) ?? []) if (!allowed.has(p)) err(line, `${at}: placeholder ${p} is not allowed here`);
+          const entries = col.rules.some((r) => r.kind === 'list') ? v.split('|').map((x) => x.trim()) : [v];
+          if (entries.some((x) => x === '')) err(line, `${at}: empty entry in the list`);
+          for (const rule of col.rules) {
+            if (rule.kind === 'each') for (const x of entries.filter(Boolean)) { const r = rule.test(x); if (r !== true) err(line, `${at}: ${r}`); }
+            if (rule.kind === 'row') { const r = rule.test(v, row); if (r !== true) err(line, `${at}: ${r}`); }
+          }
+        }
+        if (spec.key.length) {
+          const k = spec.key.map((c) => row[c].toLowerCase()).join(' / ');
+          if (keys.has(k)) err(line, `same ${spec.key.join(' + ')} as ${keys.get(k)}`);
+          else keys.set(k, `${file} line ${line}`);
+        }
+        rows.push({ ...row, _file: file, _line: line });
       }
-      if (spec.key.length) {
-        const k = spec.key.map((c) => row[c].toLowerCase()).join(' / ');
-        if (keys.has(k)) err(line, `same ${spec.key.join(' + ')} as line ${keys.get(k)}`);
-        else keys.set(k, line);
-      }
-      rows.push({ ...row, _line: line });
     }
-    data[file] = rows;
+    // Minimums only run on a type whose files all loaded, so a missing file is reported once.
+    if (complete) data[type] = rows;
   }
 
   minimums(data, errors, warnings, info);
@@ -173,6 +195,9 @@ export function validateContent({ dir = 'content/final', schemaPath = 'content/s
 
 // Launch minimums (docs/spec.md "Item bank", "Weekly check-in nudges", "Type finder",
 // "Content needed for launch", and content/schema.md "Minimums").
+// File name for a content type, per function when given: fileName('test_items.csv', 'Ti') is ti-test-items.csv.
+const fileName = (type, f) => `${f ? `${f.toLowerCase()}-` : ''}${type.replaceAll('_', '-')}`;
+
 function minimums(data, errors, warnings, info) {
   const count = (rows, fn) => rows.reduce((m, r) => { const k = fn(r); m[k] = (m[k] ?? 0) + 1; return m; }, {});
 
@@ -181,54 +206,54 @@ function minimums(data, errors, warnings, info) {
     const n = count(test, (r) => r.function);
     const eligible = count(test.filter((r) => r.baseline_eligible === 'true'), (r) => r.function);
     for (const f of FUNCTIONS) {
-      if ((n[f] ?? 0) < 24) errors.push(`test_items.csv: ${f} has ${n[f] ?? 0} items; at least 24 needed`);
-      if ((eligible[f] ?? 0) < 3) errors.push(`test_items.csv: ${f} has ${eligible[f] ?? 0} baseline_eligible items; 3 needed`);
-      if ((eligible[f] ?? 0) > 3) warnings.push(`test_items.csv: ${f} has ${eligible[f]} baseline_eligible items; the baseline uses the first 3 in file order`);
+      if ((n[f] ?? 0) < 24) errors.push(`${fileName('test_items.csv', f)}: ${n[f] ?? 0} items; at least 24 needed`);
+      if ((eligible[f] ?? 0) < 3) errors.push(`${fileName('test_items.csv', f)}: ${eligible[f] ?? 0} baseline_eligible items; 3 needed`);
+      if ((eligible[f] ?? 0) > 3) warnings.push(`${fileName('test_items.csv', f)}: ${eligible[f]} baseline_eligible items; the baseline uses the first 3 in file order`);
     }
   }
 
   const checkin = data['checkin_questions.csv'];
   if (checkin) {
-    if (checkin.length < 30) errors.push(`checkin_questions.csv: ${checkin.length} questions; at least 30 needed`);
+    if (checkin.length < 30) errors.push(`checkin-questions.csv: ${checkin.length} questions; at least 30 needed`);
     for (const r of checkin) {
       const labels = FUNCTIONS.map((f) => r[`option_${f}`].toLowerCase()).filter(Boolean);
-      if (new Set(labels).size !== labels.length) errors.push(`checkin_questions.csv line ${r._line}: two options have the same text`);
+      if (new Set(labels).size !== labels.length) errors.push(`${r._file} line ${r._line}: two options have the same text`);
     }
   }
 
   const peer = data['peer_questions.csv'];
   if (peer) {
     const n = count(peer, (r) => r.function);
-    for (const f of FUNCTIONS) if ((n[f] ?? 0) < 6) errors.push(`peer_questions.csv: ${f} has ${n[f] ?? 0} questions; at least 6 needed`);
+    for (const f of FUNCTIONS) if ((n[f] ?? 0) < 6) errors.push(`${fileName('peer_questions.csv', f)}: ${n[f] ?? 0} questions; at least 6 needed`);
   }
 
   const finder = data['finder_questions.csv'];
   if (finder) {
-    if (finder.length !== 16) errors.push(`finder_questions.csv: ${finder.length} questions; exactly 16 needed`);
+    if (finder.length !== 16) errors.push(`finder-questions.csv: ${finder.length} questions; exactly 16 needed`);
     const n = count(finder.flatMap((r) => [r.option_1_function, r.option_2_function]), (f) => f);
-    for (const f of FUNCTIONS) if ((n[f] ?? 0) !== 4) errors.push(`finder_questions.csv: ${f} is in ${n[f] ?? 0} options; exactly 4 needed`);
+    for (const f of FUNCTIONS) if ((n[f] ?? 0) !== 4) errors.push(`finder-questions.csv: ${f} is in ${n[f] ?? 0} options; exactly 4 needed`);
     const opposite = finder.filter((r) => OPPOSITE[r.option_1_function] === r.option_2_function).length;
-    info.push(`finder_questions.csv: ${opposite} of ${finder.length} questions set opposite-axis functions against each other (the spec asks for about half)`);
+    info.push(`finder-questions.csv: ${opposite} of ${finder.length} questions set opposite-axis functions against each other (the spec asks for about half)`);
   }
 
   const exps = data['experiments.csv'];
   if (exps) {
     const open = count(exps.filter((r) => !r.unlock_stage), (r) => `${r.function} ${r.stage}`);
     for (const f of FUNCTIONS) for (const s of STAGES) {
-      if ((open[`${f} ${s}`] ?? 0) < 3) errors.push(`experiments.csv: ${f} at ${s} has ${open[`${f} ${s}`] ?? 0} experiments without unlock_stage; at least 3 needed`);
+      if ((open[`${f} ${s}`] ?? 0) < 3) errors.push(`${fileName('experiments.csv', f)}: ${s} has ${open[`${f} ${s}`] ?? 0} experiments without unlock_stage; at least 3 needed`);
     }
   }
 
   const fc = data['function_content.csv'];
-  if (fc) for (const f of FUNCTIONS) if (!fc.some((r) => r.function === f)) errors.push(`function_content.csv: no row for ${f}`);
+  if (fc) for (const f of FUNCTIONS) if (!fc.some((r) => r.function === f)) errors.push(`${fileName('function_content.csv', f)}: no row for ${f}`);
 
   const rc = data['role_content.csv'];
   if (rc) for (const f of FUNCTIONS) for (let p = 1; p <= 8; p++) {
-    if (!rc.some((r) => r.function === f && r.position === String(p))) errors.push(`role_content.csv: no row for ${f} in position ${p}`);
+    if (!rc.some((r) => r.function === f && r.position === String(p))) errors.push(`${fileName('role_content.csv', f)}: no row for position ${p}`);
   }
 
   const reset = data['reset_content.csv'];
-  if (reset) for (const f of FUNCTIONS) if (!reset.some((r) => r.function === f)) errors.push(`reset_content.csv: no row for ${f}`);
+  if (reset) for (const f of FUNCTIONS) if (!reset.some((r) => r.function === f)) errors.push(`${fileName('reset_content.csv', f)}: no row for ${f}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -242,7 +267,7 @@ export function report({ errors, warnings, info, data }) {
   for (const i of info) console.log(`  ${i}`);
   for (const w of warnings) console.log(`WARN ${w}`);
   for (const e of errors) console.log(`FAIL ${e}`);
-  const rows = Object.entries(data).map(([f, r]) => `${f} ${r.length}`).join(', ');
+  const rows = Object.entries(data).map(([f, r]) => `${f.replace('.csv', '').replaceAll('_', ' ')} ${r.length}`).join(', ');
   if (rows) console.log(`Rows: ${rows}`);
   console.log(errors.length ? `${errors.length} problem${errors.length === 1 ? '' : 's'}; content is not valid.` : 'Content is valid.');
 }

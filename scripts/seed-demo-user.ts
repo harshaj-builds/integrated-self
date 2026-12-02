@@ -112,7 +112,7 @@ must(await admin.from('function_state').insert([
 
 must(await admin.from('focus').insert({ user_id: id, function: 'Fe', phase: 1, started_at: at(16).toISOString(), set_by: 'system' }), 'focus');
 
-// Experiments by their mockup text (sample content until Step 5).
+// Experiments by their text in the real content (content/final/fe-experiments.csv).
 async function experiment(text: string) {
   return must(await admin.from('experiments').select('id').eq('text', text).single(), `experiment "${text}"`).id as string;
 }
@@ -127,8 +127,8 @@ async function assignment(text: string, startDaysAgo: number, status: 'done' | '
     }))), 'tries');
   }
 }
-// Fe · Practice "Done before": "Week of Nov 9 · 5 tries".
-await assignment('Say thanks out loud for one specific thing each day.', 16, 'done', ['awkward', 'okay', 'okay', 'good', 'good']);
+// Fe · Practice "Done before": "Week of Nov 9 · 5 tries" (the real version of the mockup's thanks experiment).
+await assignment('When someone helps you, thank them out loud for one specific thing they did.', 16, 'done', ['awkward', 'okay', 'okay', 'good', 'good']);
 // This week: day 3 of 7, 2 tries logged (Today, Fe · Practice "This week").
 await assignment('When someone shares a problem, ask what would help before offering a fix.', 2, 'active', ['okay', 'good']);
 

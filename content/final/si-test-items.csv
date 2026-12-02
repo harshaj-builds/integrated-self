@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Si,"When a situation is like one you have been in before, when do you usually notice?",true
+Si,"When something in a familiar place has changed, when do you usually notice?",true
+Si,"When your usual routine gets thrown off, when do you usually notice?",true
+Si,"When a past mistake of yours is about to happen again, when do you usually notice?",false
+Si,"When a detail you remember about someone matters for what you are doing, when do you usually notice?",false
+Si,"When a new way of doing something skips a step that has always mattered, when do you usually notice?",false
+Si,"When something tastes, sounds or feels different from how it usually does, when do you usually notice?",false
+Si,"When an old family or team saying fits what is happening now, when do you usually notice?",false
+Si,"When an old note, list or record could help with something now, when do you usually notice?",false
+Si,"When a smell or song brings back a specific memory, when do you usually notice?",false
+Si,"When a plan leaves out something that went wrong last time, when do you usually notice?",false
+Si,"When you are about to repeat a story you have already told someone, when do you usually notice?",false
+Si,"When you are running low on something you always keep on hand, when do you usually notice?",false
+Si,"When a tradition or ritual is being changed or dropped, when do you usually notice?",false
+Si,"When a new instruction clashes with how it was done before, when do you usually notice?",false
+Si,"When the way you do something has drifted from how you learned it, when do you usually notice?",false
+Si,"When you are about to do a task without the checklist you usually use, when do you usually notice?",false
+Si,"When a familiar recipe or method gives a different result than usual, when do you usually notice?",false
+Si,"When a time of year brings around a task you do every year, when do you usually notice?",false
+Si,"When you are about to buy something you already own, when do you usually notice?",false
+Si,"When a price or offer is worse than ones you have seen before, when do you usually notice?",false
+Si,"When you are packing for a kind of trip you have taken before, when do you usually notice?",false
+Si,"When a small habit of yours has quietly changed, when do you usually notice?",false
+Si,"When a warning you have heard before applies to what you are doing, when do you usually notice?",false

@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Te,"When a meeting is running long without reaching a decision, when do you usually notice?",true
+Te,"When a task is taking much longer than it needs to, when do you usually notice?",true
+Te,"When a shared task has no one clearly in charge of it, when do you usually notice?",true
+Te,"When a to-do list has more on it than the time allows, when do you usually notice?",false
+Te,"When two people are doing the same job without knowing it, when do you usually notice?",false
+Te,"When a deadline is closer than the progress suggests, when do you usually notice?",false
+Te,"When a simple tool or template would save everyone time, when do you usually notice?",false
+Te,"When a plan has no way to tell whether it is working, when do you usually notice?",false
+Te,"When a decision keeps getting put off, when do you usually notice?",false
+Te,"When effort is going into something that will make little difference, when do you usually notice?",false
+Te,"When spending is drifting over what was planned, when do you usually notice?",false
+Te,"When a job could be split into smaller pieces and shared out, when do you usually notice?",false
+Te,"When the order of tasks could be changed to finish sooner, when do you usually notice?",false
+Te,"When a long email thread could be settled with one short call, when do you usually notice?",false
+Te,"When a meeting has no agenda or clear goal, when do you usually notice?",false
+Te,"When a goal is too vague to act on, when do you usually notice?",false
+Te,"When the same problem keeps coming up because no fix has been set up, when do you usually notice?",false
+Te,"When a cluttered space or file system is slowing you down, when do you usually notice?",false
+Te,"When a trip or event needs someone to book, buy or confirm things, when do you usually notice?",false
+Te,"When people are discussing what to do but nobody has started, when do you usually notice?",false
+Te,"When a method is clearly not getting results, when do you usually notice?",false
+Te,"When a job needs a skill that someone else on the team has, when do you usually notice?",false
+Te,"When a plan depends on something that has not been confirmed yet, when do you usually notice?",false
+Te,"When the numbers tell a different story than people expect, when do you usually notice?",false

@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Se,"When something around you needs a quick, hands-on response, when do you usually notice?",true
+Se,"When there is something beautiful to see right where you are, when do you usually notice?",true
+Se,"When a moment calls for action rather than more talk, when do you usually notice?",true
+Se,"When someone across the room is trying to get your attention, when do you usually notice?",false
+Se,"When an object near you is about to fall, spill or tip over, when do you usually notice?",false
+Se,"When a chance to join in on something fun is right there, when do you usually notice?",false
+Se,"When a car, bike or person is moving toward you, when do you usually notice?",false
+Se,"When food tastes especially good while you are eating it, when do you usually notice?",false
+Se,"When your mind is elsewhere while something good is happening right now, when do you usually notice?",false
+Se,"When the tool in your hand is the wrong one for the job, when do you usually notice?",false
+Se,"When a sound nearby means something needs your attention, like a kettle or an alarm, when do you usually notice?",false
+Se,"When the weather is turning while you are outside, when do you usually notice?",false
+Se,"When a crowd or line is moving and a gap opens up, when do you usually notice?",false
+Se,"When a room is too loud, bright or crowded for what you are doing, when do you usually notice?",false
+Se,"When a ticket, deal or chance is only available right now, when do you usually notice?",false
+Se,"When you have been sitting still much longer than you meant to, when do you usually notice?",false
+Se,"When a plan on paper does not match what is actually in front of you, when do you usually notice?",false
+Se,"When people around you start shifting in their seats, ready to move, when do you usually notice?",false
+Se,"When someone nearby needs a hand carrying, lifting or holding something, when do you usually notice?",false
+Se,"When the temperature around you has become uncomfortable, when do you usually notice?",false
+Se,"When a pet, child or animal nearby is about to get into something, when do you usually notice?",false
+Se,"When your phone has pulled you away from the people in front of you, when do you usually notice?",false
+Se,"When something on a menu, shelf or stall looks especially good, when do you usually notice?",false
+Se,"When the pace of a conversation or activity speeds up or slows down, when do you usually notice?",false

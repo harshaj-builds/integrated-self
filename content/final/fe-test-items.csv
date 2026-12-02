@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Fe,"When a friend says they are fine but seems upset, when do you usually notice?",true
+Fe,"When the mood in a room shifts, when do you usually notice?",true
+Fe,"When someone in a group starts to feel left out, when do you usually notice?",true
+Fe,"When something you said lands badly with someone, when do you usually notice?",false
+Fe,"When someone wants to be listened to rather than given advice, when do you usually notice?",false
+Fe,"When a person has gone out of their way for you and has not been thanked yet, when do you usually notice?",false
+Fe,"When someone in a meeting has not had a chance to speak, when do you usually notice?",false
+Fe,"When two people near you are getting tense with each other, when do you usually notice?",false
+Fe,"When a joke is making someone uncomfortable, when do you usually notice?",false
+Fe,"When a newcomer feels awkward and unsure where they fit, when do you usually notice?",false
+Fe,"When someone is being polite but is actually uncomfortable, when do you usually notice?",false
+Fe,"When a message you sent could come across as cold, when do you usually notice?",false
+Fe,"When someone shares good news and hopes you will be excited with them, when do you usually notice?",false
+Fe,"When someone feels embarrassed in front of others, when do you usually notice?",false
+Fe,"When a group decision leaves one person quietly unhappy, when do you usually notice?",false
+Fe,"When someone close to you is having a hard week and would like to hear from you, when do you usually notice?",false
+Fe,"When your tone is sharper than the moment calls for, when do you usually notice?",false
+Fe,"When a group needs someone to say out loud what everyone is feeling, when do you usually notice?",false
+Fe,"When a teammate's effort goes unrecognized by the group, when do you usually notice?",false
+Fe,"When a conversation needs some warmth before getting down to business, when do you usually notice?",false
+Fe,"When someone is waiting for a reply from you and starting to feel ignored, when do you usually notice?",false
+Fe,"When a guest in your home is not quite comfortable yet, when do you usually notice?",false
+Fe,"When someone is hurt and an apology would help repair things, when do you usually notice?",false
+Fe,"When a friend is nervous about something coming up and could use reassurance, when do you usually notice?",false

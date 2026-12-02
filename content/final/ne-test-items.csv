@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Ne,"When an everyday object could be used for something other than its usual job, when do you usually notice?",true
+Ne,"When a problem has more than one possible way to solve it, when do you usually notice?",true
+Ne,"When two unrelated ideas suddenly connect in your head, when do you usually notice?",true
+Ne,"When a conversation opens a door to a new topic worth exploring, when do you usually notice?",false
+Ne,"When someone has a skill they have not thought of using elsewhere, when do you usually notice?",false
+Ne,"When a routine could be done a completely different way, when do you usually notice?",false
+Ne,"When a small change could turn a so-so idea into a good one, when do you usually notice?",false
+Ne,"When you are stuck on one answer while others might exist, when do you usually notice?",false
+Ne,"When one idea sparks three or four more in a row, when do you usually notice?",false
+Ne,"When a story or movie could have ended a different way, when do you usually notice?",false
+Ne,"When a problem would look different from a completely different angle, when do you usually notice?",false
+Ne,"When leftovers or spare parts could be combined into something new, when do you usually notice?",false
+Ne,"When an idea from one part of life could work in another, when do you usually notice?",false
+Ne,"When a group keeps going with the first idea that came up, when do you usually notice?",false
+Ne,"When a what-if question pops into your head in the middle of a task, when do you usually notice?",false
+Ne,"When a mistake could be turned into something useful, when do you usually notice?",false
+Ne,"When a word or phrase could mean something funny or unexpected, when do you usually notice?",false
+Ne,"When two people's ideas could be blended into a third option, when do you usually notice?",false
+Ne,"When a person you just met could connect with someone else you know, when do you usually notice?",false
+Ne,"When a limit or constraint could spark a better idea, when do you usually notice?",false
+Ne,"When someone's offhand comment could become a whole new idea, when do you usually notice?",false
+Ne,"When a gift, meal or outing could be more fun with a twist, when do you usually notice?",false
+Ne,"When a familiar chore could be turned into a game, when do you usually notice?",false
+Ne,"When an empty space could be used in a new way, when do you usually notice?",false

@@ -1,4 +1,5 @@
-// Loads the real content from content/final/ into the database (content/schema.md), then removes
+// Loads the real content from content/final/ (one file per function, <function>-<type>.csv, plus
+// checkin-questions.csv and finder-questions.csv; see content/schema.md) into the database, then removes
 // the sample content with scripts/remove-sample-content.mjs.
 //
 // 1. Runs the validator. If anything fails, nothing is imported and the database is not touched.

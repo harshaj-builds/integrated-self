@@ -1,0 +1,25 @@
+function,stem,baseline_eligible
+Ti,"When an explanation does not add up, when do you usually notice?",true
+Ti,"When two things someone tells you contradict each other, when do you usually notice?",true
+Ti,"When an argument skips a step, when do you usually notice?",true
+Ti,"When someone uses one word to mean two different things, when do you usually notice?",false
+Ti,"When your own reasoning has a gap in it, when do you usually notice?",false
+Ti,"When two things are treated as the same but are actually different, when do you usually notice?",false
+Ti,"When a how-to tells you what to do but not why it works, when do you usually notice?",false
+Ti,"When a definition is too loose to be useful, when do you usually notice?",false
+Ti,"When an instruction would give a different result if followed exactly as written, when do you usually notice?",false
+Ti,"When a question has a hidden assumption built into it, when do you usually notice?",false
+Ti,"When an example does not actually prove the point it is meant to prove, when do you usually notice?",false
+Ti,"When you can follow each step of something but not how the steps connect, when do you usually notice?",false
+Ti,"When an argument would work just as well for the opposite side, when do you usually notice?",false
+Ti,"When a label or category does not quite fit what it describes, when do you usually notice?",false
+Ti,"When you are about to repeat a claim you have not thought through yourself, when do you usually notice?",false
+Ti,"When a game, tool or system has two rules that clash, when do you usually notice?",false
+Ti,"When a simpler explanation would cover the same facts, when do you usually notice?",false
+Ti,"When an answer seems off given how the thing works, when do you usually notice?",false
+Ti,"When you are using a word you could not define if asked, when do you usually notice?",false
+Ti,"When someone answers a slightly different question than the one asked, when do you usually notice?",false
+Ti,"When cause and effect in a story seem to be the wrong way round, when do you usually notice?",false
+Ti,"When a claim is true in general but not in this specific case, when do you usually notice?",false
+Ti,"When a comparison sounds clever but breaks down if you look closely, when do you usually notice?",false
+Ti,"When two ideas you hold do not fit together, when do you usually notice?",false

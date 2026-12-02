@@ -1,6 +1,10 @@
 # Content schema
 
-The format for every content file the app loads. One CSV file per content type goes in `content/final/`; empty templates with the right header row are in `content/templates/`.
+The format for every content file the app loads. The CSV files go in `content/final/`; empty templates with the right header row are in `content/templates/`.
+
+- Content types with a `function` column come as one file per function, named `<function>-<type>.csv` in lowercase: `ti-test-items.csv`, `fe-experiments.csv`, `se-reset-content.csv`. Each holds only rows for its own function. That is 8 files each for test items, peer questions, experiments, function content, role content and reset content.
+- Check-in and type-finder questions mix functions in one row, so each is one file: `checkin-questions.csv` and `finder-questions.csv`.
+- To start a file, copy its template (`content/templates/test-items.csv`) and rename it.
 
 - `node scripts/validate-content.mjs` checks every file in `content/final/` against this document. It reads the column tables below, so a change here changes what it accepts.
 - `node scripts/import-content.mjs --confirm-import` validates, loads the files into the database, then removes the sample content. It refuses to import anything if validation fails.
@@ -15,7 +19,7 @@ Numbers and rules for the content itself come from `docs/spec.md`. The maximum l
 - Function codes: `Ti`, `Te`, `Fi`, `Fe`, `Ni`, `Ne`, `Si`, `Se`, with that capitalization.
 - Stage names: `Unaware`, `Noticing`, `Practicing`, `Comfortable`, `Integrated`.
 - Stack positions: 1 Home base, 2 Helper, 3 Backup, 4 Growth edge, 5 Counterweight, 6 Inner critic, 7 Blind spot, 8 Deep reserve.
-- Row order is the content team's order: it breaks ties when picking experiments, it sets which 3 baseline-eligible items the baseline uses, and it is the order of the type-finder questions.
+- Row order is the content team's order: it breaks ties when picking experiments, it sets which 3 baseline-eligible items the baseline uses, and it is the order of the type-finder questions. Function files are read in the order Ti, Te, Fi, Fe, Ni, Ne, Si, Se.
 
 ## Checks on every cell
 
@@ -25,16 +29,16 @@ Numbers and rules for the content itself come from `docs/spec.md`. The maximum l
 
 ## Minimums
 
-| File | Minimum |
+| Files | Minimum |
 | --- | --- |
-| test_items.csv | 24 items per function (192), each function with at least 3 `baseline_eligible` |
-| checkin_questions.csv | 30 questions, each with one option for each of the 8 functions |
-| peer_questions.csv | 6 per function (48) |
-| finder_questions.csv | Exactly 16 questions; each function in exactly 4 of the 32 options |
-| experiments.csv | 3 per function per stage with no `unlock_stage` (120) |
-| function_content.csv | One row per function (8): 3 healthy expressions each (24) and 5 stage lines each (40) |
-| role_content.csv | One row per function and stack position (64): 3 watch-for lines each (192) |
-| reset_content.csv | One row per growth-edge function (8): 8 banners and 8 step-3 variants |
+| <function>-test-items.csv | 24 items per function (192), each function with at least 3 `baseline_eligible` |
+| checkin-questions.csv | 30 questions, each with one option for each of the 8 functions |
+| <function>-peer-questions.csv | 6 per function (48) |
+| finder-questions.csv | Exactly 16 questions; each function in exactly 4 of the 32 options |
+| <function>-experiments.csv | 3 per function per stage with no `unlock_stage` (120) |
+| <function>-function-content.csv | One row per function (8): 3 healthy expressions each (24) and 5 stage lines each (40) |
+| <function>-role-content.csv | One row per function and stack position (64): 3 watch-for lines each (192) |
+| <function>-reset-content.csv | One row per growth-edge function (8): 8 banners and 8 step-3 variants |
 
 ## Rule words
 
@@ -62,7 +66,7 @@ These are the only rule phrases the validator understands. Rules in a cell are s
 
 `Key` names the columns that must be unique together within the file.
 
-## test_items.csv
+## <function>-test-items.csv
 
 Loads into `items` with kind `test`. The importer adds the fixed answer scale from `docs/spec.md` ("Answer scale"): I usually do not notice (0.5), Later, when I think back (1.5), Before the moment was over (2.5), While it is happening (3.5), Early, and I adjust as I go (4.5). Every question shows "Think of the last few times." under it.
 
@@ -74,7 +78,7 @@ Key: `stem`
 | `stem` | required | max 120 characters; ends with ?; starts with a capital letter; no function codes | When an explanation does not add up, when do you usually notice? |
 | `baseline_eligible` | required | true or false | true |
 
-## checkin_questions.csv
+## checkin-questions.csv
 
 Loads into `items` with kind `checkin`, one row per question. Each option column becomes one option tagged with that function; the app shuffles the order and never shows the function. ("Select all that apply" is fixed app copy.)
 
@@ -92,7 +96,7 @@ Key: `stem`
 | `option_Si` | required | max 60 characters; starts with a capital letter; no function codes | Compared it with what worked last time |
 | `option_Se` | required | max 60 characters; starts with a capital letter; no function codes | Dealt with what was in front of me |
 
-## peer_questions.csv
+## <function>-peer-questions.csv
 
 Loads into `items` with kind `peer`, for the invitee web form. The importer adds the fixed scale: Never, Rarely, Sometimes, Often, Almost always.
 
@@ -103,7 +107,7 @@ Key: `stem`
 | `function` | required | function code | Fe |
 | `stem` | required | max 130 characters; ends with ?; starts with a capital letter; contains {name}; no function codes | When someone shares a problem, how often does {name} ask what would help before offering a fix? |
 
-## finder_questions.csv
+## finder-questions.csv
 
 Loads into `items` with kind `finder` ("Not sure of my type"), in file order. About half the questions should set opposite-axis functions against each other (Ti and Fe, Ne and Si, Te and Fi, Ni and Se); the validator reports the count.
 
@@ -117,7 +121,7 @@ Key: `stem`
 | `option_2` | required | max 70 characters; starts with a capital letter; no function codes | I talk it through with the people it affects |
 | `option_2_function` | required | function code; different from option_1_function | Fe |
 
-## experiments.csv
+## <function>-experiments.csv
 
 Loads into `experiments`. An experiment with an `unlock_stage` shows as locked until the person reaches that stage ("Harder versions, like …"). On a later import, a row with the same `function`, `stage` and `short_title` updates the existing experiment; experiments are never deleted, because past weeks point at them.
 
@@ -150,7 +154,7 @@ Key: `function`, `stage`, `short_title`
 - `short_text` completes "You tried: …" and "Suggested: …"; `short_title` is the title on the Practice tab.
 - `framing_N` is the second sentence of "Why this one" when the experiment's function is in stack position N for this person. `why` is used when a framing is missing.
 
-## function_content.csv
+## <function>-function-content.csv
 
 Loads into `function_content`, one row per function.
 
@@ -171,7 +175,7 @@ Key: `function`
 
 The stage lines are the line under the stage on the test result, one per stage.
 
-## role_content.csv
+## <function>-role-content.csv
 
 Loads into `role_content`, one row per function in each stack position. Each row is shared by the two types that have that function in that position, so it never names a type.
 
@@ -189,7 +193,7 @@ Key: `function`, `position`
 
 `summary` is the line on All eight functions, the watch-for lines are "Watch for, as your <role>", and `why` is "Why a <role>" on a function that is not measured yet.
 
-## reset_content.csv
+## <function>-reset-content.csv
 
 Loads into `reset_content`, one row per growth-edge function (stack position 4). Each growth edge belongs to two types (Fe: INTP and ISTP).
 

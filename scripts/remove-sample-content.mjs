@@ -2,7 +2,7 @@
 // (responses and peer responses to sample items, assignments of sample experiments,
 // and their tries / no-moment events by cascade), and sample reset_content, function_content
 // and role_content rows.
-// Run: node scripts/remove-sample-content.mjs --confirm-sample
+// Run: node scripts/remove-sample-content.mjs --confirm-sample [--include-user-answers]
 
 import { adminClient, requireConfirm } from './_admin.mjs';
 
@@ -31,15 +31,22 @@ async function del(table, col, values) {
 const itemIds = await ids('items', 'bank_version', 'sample');
 const expIds = await ids('experiments', 'is_sample', true);
 
-// Real users' answers to sample questions are deleted too. Refuse unless asked explicitly.
+// Real users' answers to sample questions and their sample experiment weeks (with tries and
+// no-moment logs) are deleted too. Refuse unless asked explicitly.
 {
-  let n = 0;
-  for (let i = 0; i < itemIds.length; i += 200) {
-    const { count } = await admin.from('responses').select('id', { count: 'exact', head: true }).in('item_id', itemIds.slice(i, i + 200));
-    n += count ?? 0;
-  }
-  if (n > 0 && !process.argv.includes('--include-user-answers')) {
-    console.error(`Refusing: ${n} user answers point at sample questions and would be deleted.`);
+  const countIn = async (table, col, values) => {
+    let n = 0;
+    for (let i = 0; i < values.length; i += 200) {
+      const { count, error } = await admin.from(table).select('id', { count: 'exact', head: true }).in(col, values.slice(i, i + 200));
+      if (error) throw error;
+      n += count ?? 0;
+    }
+    return n;
+  };
+  const answers = (await countIn('responses', 'item_id', itemIds)) + (await countIn('peer_responses', 'item_id', itemIds));
+  const weeks = await countIn('assignments', 'experiment_id', expIds);
+  if ((answers > 0 || weeks > 0) && !process.argv.includes('--include-user-answers')) {
+    console.error(`Refusing: ${answers} user answers point at sample questions and ${weeks} experiment weeks at sample experiments; they would be deleted.`);
     console.error('Re-run with --include-user-answers to delete them as well.');
     process.exit(1);
   }
@@ -58,7 +65,7 @@ const removed = {
 const left = {
   items: (await admin.from('items').select('id', { count: 'exact', head: true }).eq('bank_version', 'sample')).count,
   experiments: (await admin.from('experiments').select('id', { count: 'exact', head: true }).eq('is_sample', true)).count,
-  reset_content: (await admin.from('reset_content').select('type', { count: 'exact', head: true }).eq('is_sample', true)).count,
+  reset_content: (await admin.from('reset_content').select('function', { count: 'exact', head: true }).eq('is_sample', true)).count,
   function_content: (await admin.from('function_content').select('function', { count: 'exact', head: true }).eq('is_sample', true)).count,
   role_content: (await admin.from('role_content').select('function', { count: 'exact', head: true }).eq('is_sample', true)).count,
 };

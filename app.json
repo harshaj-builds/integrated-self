@@ -58,7 +58,7 @@
         {
           "url": "https://sentry.io/",
           "project": "integrated-self",
-          "organization": "REPLACE_WITH_SENTRY_ORG_SLUG"
+          "organization": "integrated-self"
         }
       ]
     ],
@@ -74,8 +74,8 @@
       "eas": {
         "projectId": "3da6e684-2130-45b2-98b6-ee0e451b0834"
       },
-      "sentryDsn": "",
-      "posthogKey": "",
+      "sentryDsn": "https://d8c940bcbe27d158a3b8468da182f2ed@o4512534323396608.ingest.us.sentry.io/4512534334406656",
+      "posthogKey": "phc_p3UoTJ29w79qoF2EF6tj5bJo6E9LmpUQJXNRAP48iToR",
       "posthogHost": "https://us.i.posthog.com"
     },
     "owner": "hjain8253"

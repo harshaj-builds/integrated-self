@@ -1,7 +1,8 @@
 import type { EngineConfig } from './config.ts';
 import { currentPhase, phaseMembers, type Phase } from './focus.ts';
 import type { PersonalityType } from './stack.ts';
-import type { Snapshots } from './types.ts';
+import { addDays } from './dates.ts';
+import type { LocalDate, Snapshots } from './types.ts';
 
 // docs/spec.md "Today and the week: copy rules" and "Stress reset". Rules only; copy lives in the app.
 
@@ -51,4 +52,21 @@ export function breathAt(elapsed: number, cfg: EngineConfig): {
   const phase = inRound < cfg.resetBreathInSeconds ? 'in' : 'out';
   const count = phase === 'in' ? cfg.resetBreathInSeconds - inRound : per - inRound;
   return { round, phase, count, stepSecondsLeft: total - t, done: false };
+}
+
+/**
+ * docs/spec.md "Empty states: Day 1". The first week runs from the first experiment until the
+ * first check-in is done. The first check-in opens on the last day of the first experiment.
+ */
+export function firstWeek(args: {
+  /** Started experiments (active, done or swapped), any order. */
+  started: { startDate: LocalDate; lengthDays: number }[];
+  anyCheckin: boolean;
+  today: LocalDate;
+}): { firstWeek: boolean; checkinOpensOn: LocalDate | null } {
+  const { started, anyCheckin, today } = args;
+  if (anyCheckin || started.length !== 1) return { firstWeek: false, checkinOpensOn: null };
+  const first = started[0]!;
+  const opens = addDays(first.startDate, first.lengthDays - 1);
+  return { firstWeek: true, checkinOpensOn: today < opens ? opens : null };
 }

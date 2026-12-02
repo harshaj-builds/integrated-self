@@ -160,3 +160,13 @@ export const ShareIcon = ({ size = 22, color = colors.onPrimary }: P) => (
     <Path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
   </Svg>
 );
+
+/** Weekly check-in, not open yet (docs/mockups/Empty state · Day 1.png). */
+export const CalendarIcon = ({ size = 22, color = colors.textSecondary }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Rect x={4} y={5} width={16} height={15} rx={2} />
+    <Line x1={4} y1={10} x2={20} y2={10} />
+    <Line x1={9} y1={3} x2={9} y2={7} />
+    <Line x1={15} y1={3} x2={15} y2={7} />
+  </Svg>
+);

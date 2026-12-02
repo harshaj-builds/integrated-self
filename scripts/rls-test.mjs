@@ -224,6 +224,35 @@ async function main() {
     const badRel = await A.client.from('peer_invites').insert({ user_id: A.id, relationship: 'boss', invitee_name: 'Maya' }).select();
     check('invite with an unknown relationship is rejected', !!badRel.error, errMsg(badRel));
   }
+  console.log('\n-- Group 6: pending reads, type changes, reminders --');
+  {
+    const pid = randomUUID();
+    const p = await A.client.from('moments').insert({ id: pid, user_id: A.id, text: 'pending one', kind: 'decision', read_status: 'pending' }).select('id, read_attempts').single();
+    check('client can save a pending moment with its own id', !p.error && p.data?.id === pid && p.data.read_attempts === 0, errMsg(p));
+    const att = await A.client.from('moments').update({ read_attempts: 9 }).eq('id', pid).select();
+    check('update own moments.read_attempts is blocked', denied(att), errMsg(att));
+    const other = await callFn('reflect-read', B.token, { moment_id: pid });
+    check("reflect-read on another person's moment is not found", other.status === 404 || other.status === 403, `status ${other.status}`);
+    await A.client.from('moments').delete().eq('id', pid);
+    const gone = await callFn('reflect-read', A.token, { moment_id: pid });
+    check('reflect-read on a deleted moment is not found', gone.status === 404, `status ${gone.status}`);
+    const rem = await A.client.from('users').update({ reminders_enabled: false }).eq('id', A.id).select('reminders_enabled');
+    check('update own users.reminders_enabled works', !rem.error && rem.data[0]?.reminders_enabled === false, errMsg(rem));
+    const noAuth = await callFn('change-type', null, { type: 'INTJ' });
+    check('change-type without sign-in is rejected', noAuth.status === 401, `status ${noAuth.status}`);
+    const bad = await callFn('change-type', A.token, { type: 'XXXX' });
+    check('change-type with an unknown type is rejected', bad.status === 400, `status ${bad.status}`);
+    await admin.from('users').update({ type: 'INTP' }).eq('id', A.id);
+    const ct = await callFn('change-type', A.token, { type: 'ENFJ' });
+    const u = await A.client.from('users').select('type').eq('id', A.id).single();
+    check('change-type changes the type', ct.status === 200 && u.data?.type === 'ENFJ', `status ${ct.status} ${JSON.stringify(ct.body)}`);
+    const tc = await A.client.from('type_changes').select('from_type, to_type');
+    check('change-type writes a type changed marker A can read', !tc.error && tc.data.length === 1 && tc.data[0].from_type === 'INTP' && tc.data[0].to_type === 'ENFJ', errMsg(tc));
+    const tcB = await B.client.from('type_changes').select('*');
+    check("B cannot read A's type changes", !tcB.error && tcB.data.length === 0, errMsg(tcB));
+    const tcIns = await A.client.from('type_changes').insert({ user_id: A.id, to_type: 'INTJ' }).select();
+    check('client insert into type_changes is denied', !!tcIns.error, errMsg(tcIns));
+  }
   for (const t of ['items', 'experiments']) {
     const r = await A.client.from(t).select('id');
     check(`read ${t} works`, !r.error && r.data.length >= 1, errMsg(r));

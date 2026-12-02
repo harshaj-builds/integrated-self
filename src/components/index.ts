@@ -21,3 +21,8 @@ export { FunctionPill } from './FunctionPill';
 export { Segmented } from './Segmented';
 export { CheckRow } from './CheckRow';
 export { Toast } from './Toast';
+export { TypeGrid } from './TypeGrid';
+export { BackLink } from './BackLink';
+export { SettingsGroup, SettingsRow } from './SettingsRow';
+export { Sheet } from './Sheet';
+export { SoonCard } from './SoonCard';

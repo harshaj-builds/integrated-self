@@ -1,4 +1,4 @@
-// POST { text, kind } with the user's access token. Returns one of:
+// POST { text, kind } for a new moment, or { moment_id } to retry a saved 'pending' one (the result is then saved on it).
 //   { status: 'ok', read: { title, functions: [{ code, strength, line }], try_next_time } }
 //   { status: 'limit' }    over the daily limit (app_config.aiReadsPerDay); nothing sent to Anthropic
 //   { status: 'safety' }   self-harm, crisis or danger: no analysis is returned, ever
@@ -57,6 +57,9 @@ type Read = { safety: boolean; title: string; functions: { code: string; strengt
 
 const clean = (s: string) => s.replace(/\s*—\s*/g, ', ').trim(); // no em dashes in UI copy
 
+/** At most 40 characters, cut at the last whole word (the prompt asks for 40; this is the backstop). */
+const fitTitle = (t: string) => (t.length <= 40 ? t : t.slice(0, 41).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, ''));
+
 function validRead(r: Read): r is Read {
   if (typeof r?.title !== 'string' || typeof r.try_next_time !== 'string' || !Array.isArray(r.functions)) return false;
   if (r.functions.length < 1 || r.functions.length > 3) return false;
@@ -77,9 +80,27 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: 'unauthorized' }, 401);
 
   const body = await req.json().catch(() => ({}));
-  const text = typeof body.text === 'string' ? body.text.trim() : '';
-  const kind = body.kind;
+  // A saved moment waiting for its read ('pending') is retried by id, so the text comes from the
+  // database: a deleted moment (or account) can never be sent.
+  const momentId = typeof body.moment_id === 'string' ? body.moment_id : null;
+  let text = typeof body.text === 'string' ? body.text.trim() : '';
+  let kind = body.kind;
+  if (momentId) {
+    const { data: m, error } = await admin
+      .from('moments').select('text, kind, read_status').eq('id', momentId).eq('user_id', user.id).maybeSingle();
+    if (error) return json({ error: 'read_failed' }, 502);
+    if (!m || m.read_status !== 'pending') return json({ error: 'not_found' }, 404);
+    text = m.text;
+    kind = m.kind;
+  }
   if (!text || text.length > 1000 || !KINDS.includes(kind)) return json({ error: 'bad_request' }, 400);
+
+  /** Saves the outcome on a pending moment; a new moment is saved by the app. */
+  const settle = async (patch: Record<string, unknown>) => {
+    if (!momentId) return;
+    const { error } = await admin.from('moments').update(patch).eq('id', momentId).eq('user_id', user.id).eq('read_status', 'pending');
+    if (error) throw error;
+  };
 
   try {
     const [userRes, cfgRes] = await Promise.all([
@@ -97,6 +118,10 @@ Deno.serve(async (req) => {
     if ((count ?? 0) >= cfg.aiReadsPerDay) return json({ status: 'limit' });
     const { error: iErr } = await admin.from('ai_reads').insert({ user_id: user.id, local_date: today });
     if (iErr) throw iErr;
+    if (momentId) {
+      const { data: cur } = await admin.from('moments').select('read_attempts').eq('id', momentId).single();
+      await admin.from('moments').update({ read_attempts: (cur?.read_attempts ?? 0) + 1 }).eq('id', momentId).eq('user_id', user.id);
+    }
 
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
     if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
@@ -112,20 +137,25 @@ Deno.serve(async (req) => {
     } as never) as unknown as Anthropic.Beta.BetaMessage;
 
     // A declined request (even after the fallback) gets the safety message, never a read.
-    if (response.stop_reason === 'refusal') return json({ status: 'safety' });
+    if (response.stop_reason === 'refusal') {
+      await settle({ read_status: 'safety' });
+      return json({ status: 'safety' });
+    }
     const block = response.content.find((b) => b.type === 'text') as { text: string } | undefined;
     const read = JSON.parse(block?.text ?? 'null') as Read;
-    if (read?.safety === true) return json({ status: 'safety' });
+    if (read?.safety === true) {
+      await settle({ read_status: 'safety' });
+      return json({ status: 'safety' });
+    }
     if (!validRead(read)) throw new Error('read did not match the schema');
 
-    return json({
-      status: 'ok',
-      read: {
-        title: clean(read.title).replace(/\.$/, '').slice(0, 40),
-        functions: read.functions.map((f) => ({ code: f.code, strength: f.strength, line: clean(f.line) })),
-        try_next_time: clean(read.try_next_time),
-      },
-    });
+    const out = {
+      title: fitTitle(clean(read.title).replace(/\.$/, '')),
+      functions: read.functions.map((f) => ({ code: f.code, strength: f.strength, line: clean(f.line) })),
+      try_next_time: clean(read.try_next_time),
+    };
+    await settle({ read_status: 'ok', read: out, title: out.title });
+    return json({ status: 'ok', read: out });
   } catch (e) {
     console.error('reflect-read', (e as Error).message); // never logs the moment text
     return json({ error: 'read_failed' }, 502);

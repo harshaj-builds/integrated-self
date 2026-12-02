@@ -2,10 +2,11 @@ import Storage from 'expo-sqlite/kv-store';
 import { supabase } from '@/db/client';
 
 // docs/spec.md "Edge cases: Offline": tries, no-moment taps, reset answers and check-ins save on
-// the phone first and sync with idempotency keys, so replays never duplicate a row.
+// the phone first and sync with idempotency keys, so replays never duplicate a row. A moment whose
+// read could not be made (offline or a server error) is saved the same way, as 'pending'.
 // A 'score' job runs score-session for a session once its rows ahead of it have synced.
 
-export type QueueTable = 'tries' | 'no_moment_events' | 'resets' | 'responses' | 'checkins' | 'score';
+export type QueueTable = 'tries' | 'no_moment_events' | 'resets' | 'responses' | 'checkins' | 'moments' | 'score';
 type Job = { table: QueueTable; row: Record<string, unknown> & { idempotency_key: string } };
 
 const KEY = 'write-queue';
@@ -78,3 +79,11 @@ export async function enqueueAll(jobs: Job[]) {
 }
 
 export const clearQueue = () => write([]);
+
+/** Drops queued rows of a table that match (a moment deleted before it synced is never sent). */
+export function dropQueued(table: QueueTable, match: (row: Record<string, unknown>) => boolean) {
+  write(read().filter((j) => !(j.table === table && match(j.row))));
+}
+
+/** How many rows are still waiting to sync. */
+export const pendingCount = () => read().length;

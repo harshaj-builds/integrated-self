@@ -3,6 +3,7 @@ import {
   addDays, currentAssignmentTries, FUNCTIONS, isType, localDateOf, pickExperiment, weekInfo, weekStartOf,
   type EngineConfig, type Experiment, type FunctionCode, type LocalDate, type Phase,
   type PersonalityType, type Snapshots, type Stage, type Try,
+  firstWeek,
 } from '@/engine';
 import { refreshConfig } from '@/lib/config';
 import { newKey } from '@/onboarding/store';
@@ -53,6 +54,10 @@ export type WeekData = {
   tries: (Try & { note: string | null })[];
   noMomentToday: boolean;
   checkinDone: boolean;
+  /** First experiment, before the first check-in (Day 1 empty state). */
+  firstWeek: boolean;
+  /** Before the last day of the first experiment: when the first check-in opens. */
+  checkinOpensOn: LocalDate | null;
   history: AssignmentRow[];
   signupDate: LocalDate;
 };
@@ -114,7 +119,7 @@ export async function loadWeek(): Promise<WeekData> {
   if (currentRow?.status === 'active') {
     const w = weekInfo(currentRow.start_date, currentRow.length_days, today, cfg);
     if (w.over && w.autoStartDue) {
-      await startNextWeek({ ...base, current: null, measure: null, tries: [], noMomentToday: false, checkinDone: false }, currentRow, 'next');
+      await startNextWeek({ ...base, current: null, measure: null, tries: [], noMomentToday: false, checkinDone: false, firstWeek: false, checkinOpensOn: null }, currentRow, 'next');
       return loadWeek();
     }
   }
@@ -179,7 +184,15 @@ export async function loadWeek(): Promise<WeekData> {
   if (cErr) throw cErr;
   const queuedCheckin = pending<{ local_date: string }>('checkins').some((c) => c.local_date >= weekStart);
 
-  return { ...base, current, measure, tries, noMomentToday, checkinDone: (count ?? 0) > 0 || queuedCheckin };
+  // Day 1 empty state (docs/spec.md "Empty states: Day 1"): any check-in ever, queued ones too.
+  const { count: everCount, error: eErr } = await supabase.from('checkins').select('id', { count: 'exact', head: true }).eq('user_id', uid);
+  if (eErr) throw eErr;
+  const first = firstWeek({
+    started: history.filter((a) => a.status !== 'proposed').map((a) => ({ startDate: a.start_date, lengthDays: a.length_days })),
+    anyCheckin: (everCount ?? 0) > 0 || pending('checkins').length > 0,
+    today,
+  });
+  return { ...base, current, measure, tries, noMomentToday, checkinDone: (count ?? 0) > 0 || queuedCheckin, ...first };
 }
 
 async function pickFor(fn: FunctionCode, states: Snapshots, history: AssignmentRow[], startDate: LocalDate, cfg: EngineConfig) {

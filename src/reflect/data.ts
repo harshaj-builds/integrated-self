@@ -1,14 +1,19 @@
 import { supabase } from '@/db/client';
+import { cachedConfig } from '@/lib/config';
+import { dropQueued, enqueue, flush, pending } from '@/lib/queue';
 import type { FunctionCode } from '@/engine';
 import { newKey } from '@/onboarding/store';
 
 // docs/spec.md "Reflect copy". Moments are stored only when saved; the AI read comes from the
 // reflect-read Edge Function, which sends Anthropic only the moment's text and kind.
 
+/** docs/spec.md "Reflect copy": the daily limit line. */
+export const LIMIT_LINE = "You've used today's reads. Your moment is saved; try again tomorrow.";
+
 export type MomentKind = 'decision' | 'conversation' | 'surprise';
 export type Strength = 'Strong' | 'Moderate' | 'Light';
 export type Read = { title: string; functions: { code: FunctionCode; strength: Strength; line: string }[]; try_next_time: string };
-export type ReadStatus = 'ok' | 'declined' | 'limit' | 'safety';
+export type ReadStatus = 'ok' | 'declined' | 'limit' | 'safety' | 'pending';
 
 export type Moment = {
   id: string | null; // null until saved
@@ -19,6 +24,7 @@ export type Moment = {
   read_status: ReadStatus;
   fit_feedback: 'yes' | 'not_quite' | null;
   created_at: string;
+  read_attempts?: number;
 };
 
 export const STRENGTH_ORDER: Strength[] = ['Strong', 'Moderate', 'Light'];
@@ -40,7 +46,11 @@ export function fallbackTitle(text: string): string {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : 40).trim()}...`;
 }
 
-const COLS = 'id, text, kind, title, read, read_status, fit_feedback, created_at';
+const COLS = 'id, text, kind, title, read, read_status, fit_feedback, created_at, read_attempts';
+
+/** Pending moments still on the phone (saved while offline), newest first. */
+const queued = (): Moment[] =>
+  pending<Moment & { user_id: string }>('moments').map(({ user_id: _u, idempotency_key: _k, ...m }: Moment & { user_id: string; idempotency_key?: string }) => ({ ...m, read: null, read_attempts: 0 })).reverse();
 
 export async function loadMoments(): Promise<{ moments: Moment[]; consent: boolean | null }> {
   const u = await uid();
@@ -50,10 +60,15 @@ export async function loadMoments(): Promise<{ moments: Moment[]; consent: boole
   ]);
   if (m.error) throw m.error;
   if (user.error) throw user.error;
-  return { moments: (m.data ?? []) as unknown as Moment[], consent: user.data.ai_consent };
+  const saved = (m.data ?? []) as unknown as Moment[];
+  const ids = new Set(saved.map((x) => x.id));
+  const moments = [...queued().filter((x) => !ids.has(x.id)), ...saved].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return { moments, consent: user.data.ai_consent };
 }
 
 export async function loadMoment(id: string): Promise<Moment> {
+  const local = queued().find((x) => x.id === id);
+  if (local) return local;
   const { data, error } = await supabase.from('moments').select(COLS).eq('id', id).single();
   if (error) throw error;
   return data as unknown as Moment;
@@ -108,8 +123,11 @@ export async function setFit(id: string, fit: 'yes' | 'not_quite') {
   if (error) throw error;
 }
 
-/** Deletes the moment with its read and fit answer. */
+/** Deletes the moment with its read and fit answer (and drops it from the phone's queue). */
 export async function deleteMoment(id: string) {
+  const wasQueued = queued().some((x) => x.id === id);
+  dropQueued('moments', (r) => r.id === id);
+  if (wasQueued) return;
   const { error } = await supabase.from('moments').delete().eq('id', id);
   if (error) throw error;
 }
@@ -120,3 +138,62 @@ export const setDraft = (m: Moment | null) => {
   draft = m;
 };
 export const getDraft = () => draft;
+
+/**
+ * Saves a moment whose read could not be made (offline or a server error) as 'pending', on the
+ * phone first so it is kept offline too. Returns its id. docs/spec.md "Reflect copy: pending reads".
+ */
+export async function savePending(text: string, kind: MomentKind): Promise<string> {
+  const u = await uid();
+  const m = draftMoment(text, kind, { status: 'pending' });
+  const id = newKey();
+  await enqueue('moments', { id, user_id: u, text: m.text, kind, title: m.title, read: null, read_status: 'pending', fit_feedback: null, created_at: m.created_at, idempotency_key: newKey() });
+  return id;
+}
+
+export type RetryResult = ReadResult | { status: 'gone' };
+
+/** Asks reflect-read for a saved pending moment's read; the server saves the result on it. */
+export async function retryRead(id: string): Promise<RetryResult> {
+  await flush();
+  if (queued().some((x) => x.id === id)) throw new Error('network: moment not synced yet');
+  const { data, error } = await supabase.functions.invoke<ReadResult>('reflect-read', { body: { moment_id: id } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === 403) return { status: 'no_consent' };
+    if (status === 404) return { status: 'gone' };
+    throw error;
+  }
+  if (!data) throw new Error('No read');
+  return data;
+}
+
+let retrying: Promise<void> | null = null;
+
+/**
+ * Automatic retries of pending reads (on app open and when back online). Only when AI reads are
+ * allowed; each moment at most maxAutoReadRetries times; stops for the day at the daily limit.
+ * Deleted moments are never sent: the server reads the text by id.
+ */
+export function retryPendingReads(): Promise<void> {
+  retrying ??= (async () => {
+    try {
+      await flush();
+      const u = await uid();
+      const { data: user } = await supabase.from('users').select('ai_consent').eq('id', u).single();
+      if (user?.ai_consent !== true) return;
+      const { data } = await supabase
+        .from('moments').select('id').eq('user_id', u).eq('read_status', 'pending')
+        .lt('read_attempts', cachedConfig().maxAutoReadRetries).order('created_at');
+      for (const { id } of data ?? []) {
+        const r = await retryRead(id);
+        if (r.status === 'limit' || r.status === 'no_consent') return;
+      }
+    } catch {
+      // Offline or a failed read: the moment stays pending for the next try.
+    } finally {
+      retrying = null;
+    }
+  })();
+  return retrying;
+}

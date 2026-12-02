@@ -84,6 +84,8 @@ export type EngineConfig = {
   checkinRepeatWeeks: number;
   /** Reflect: AI reads per person per local day. */
   aiReadsPerDay: number;
+  /** Automatic retries of a pending read before it waits for "Try again". */
+  maxAutoReadRetries: number;
   /** Outside view: questions per invite, and seconds per question for "About N sec left". */
   peerItemsPerInvite: number;
   peerSecondsPerQuestion: number;
@@ -152,6 +154,7 @@ export const FALLBACK_CONFIG: EngineConfig = {
   testMaxRepeats: 4,
   checkinRepeatWeeks: 8,
   aiReadsPerDay: 5,
+  maxAutoReadRetries: 3,
   peerItemsPerInvite: 6,
   peerSecondsPerQuestion: 15,
   inviteLinkBase: 'https://integratedself.app/invite/#',

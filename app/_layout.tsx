@@ -9,6 +9,8 @@ import { AppState } from 'react-native';
 import { AuthProvider } from '@/auth';
 import { supabase } from '@/db/client';
 import { refreshConfig } from '@/lib/config';
+import { onReconnect } from '@/lib/online';
+import { retryPendingReads } from '@/reflect/data';
 import { flush } from '@/lib/queue';
 import { listenForTaps, syncDailyReminders } from '@/notifications';
 import { startScreenshotDriver } from '@/dev/screenshotDriver';
@@ -36,7 +38,7 @@ export default function RootLayout() {
     const stopTaps = listenForTaps();
     const stopDriver = startScreenshotDriver();
     const refresh = () => {
-      flush().catch(() => {});
+      flush().then(() => retryPendingReads()).catch(() => {});
       return refreshConfig()
         .then((cfg) => syncDailyReminders(cfg))
         .catch(() => {});
@@ -45,8 +47,10 @@ export default function RootLayout() {
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') refresh();
     });
     const app = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    const stopNet = onReconnect(refresh);
     return () => {
       stopTaps();
+      stopNet();
       stopDriver();
       data.subscription.unsubscribe();
       app.remove();
@@ -74,8 +78,12 @@ export default function RootLayout() {
         <Stack.Screen name="check-in" options={modal} />
         <Stack.Screen name="test" options={modal} />
         <Stack.Screen name="test-result" options={modal} />
-        <Stack.Screen name="settings" options={modal} />
-        <Stack.Screen name="delete-account" options={modal} />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="invites" />
+        <Stack.Screen name="how-this-works" />
+        <Stack.Screen name="change-type" />
+        <Stack.Screen name="delete-account" />
         <Stack.Screen name="auth/callback" />
       </Stack>
     </AuthProvider>

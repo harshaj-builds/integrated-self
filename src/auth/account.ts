@@ -1,4 +1,5 @@
 import { supabase } from '@/db/client';
+import { clearQueue } from '@/lib/queue';
 import { cancelAll } from '@/notifications';
 import { clearLocal } from '@/onboarding/store';
 
@@ -16,6 +17,7 @@ export async function deleteMyAccount(): Promise<void> {
   const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
   if (error) throw error;
   clearLocal();
+  clearQueue(); // nothing queued (tries, pending moments) is ever sent for a deleted account
   await cancelAll();
   await supabase.auth.signOut({ scope: 'local' });
 }

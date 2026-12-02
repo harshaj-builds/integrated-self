@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronRight, ErrorView, InfoIcon, LoadingView, t } from '@/components';
+import { ChevronRight, ErrorView, InfoIcon, LoadingView, SoonCard, t } from '@/components';
 import { FUNCTION_NAMES, type Stage } from '@/engine';
 import { useAsync } from '@/lib/useAsync';
 import { loadProgress } from '@/progress/data';
@@ -27,6 +27,8 @@ export default function Progress() {
       <ScrollView contentContainerStyle={styles.content} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Text style={t.display} accessibilityRole="header">Progress</Text>
         <Text style={[t.lead, styles.sub]}>What is changing in your life</Text>
+
+        {!d.catchStress && !d.chart && !d.resetsHelp && !d.onPurpose ? <SoonCard /> : null}
 
         {d.catchStress ? (
           <View style={styles.card}>

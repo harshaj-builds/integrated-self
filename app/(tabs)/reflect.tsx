@@ -4,10 +4,11 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, Vie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, ErrorView, FunctionBadge, InfoBox, LoadingView, OfflineBanner, t } from '@/components';
 import { localDateOf } from '@/engine';
+import { useOnline } from '@/lib/online';
 import { useAsync } from '@/lib/useAsync';
 import { ConsentSheet } from '@/reflect/ConsentSheet';
 import {
-  byStrength, deleteMoment, draftMoment, loadMoments, requestRead, saveMoment, setConsent, setDraft,
+  byStrength, deleteMoment, draftMoment, LIMIT_LINE, loadMoments, requestRead, saveMoment, savePending, setConsent, setDraft,
   type Moment, type MomentKind,
 } from '@/reflect/data';
 import { SwipeRow } from '@/reflect/SwipeRow';
@@ -19,14 +20,13 @@ const KINDS: { kind: MomentKind; label: string }[] = [
   { kind: 'conversation', label: 'Conversation' },
   { kind: 'surprise', label: 'Surprise' },
 ];
-export const LIMIT_LINE = "You've used today's reads. Your moment is saved; try again tomorrow.";
 const PRIVACY_URL = 'https://integratedself.app/privacy.html';
 const MAX_CHARS = 1000;
-const isNetwork = (e: unknown) => /network|fetch|offline|timed out/i.test(String((e as Error)?.message ?? e));
 
 // docs/mockups/Reflect.png
 export default function Reflect() {
   const q = useAsync(loadMoments, []);
+  const online = useOnline();
   useFocusEffect(useCallback(() => q.reload(), [q.reload]));
   const [text, setText] = useState('');
   const [kind, setKind] = useState<MomentKind | null>(null);
@@ -79,8 +79,16 @@ export default function Reflect() {
       setDraft(draftMoment(text, kind!, r));
       reset();
       router.push('/moment');
-    } catch (e) {
-      setError(e);
+    } catch {
+      // Offline or the read failed: the moment is kept as pending and its read is made later.
+      try {
+        const id = await savePending(text, kind!);
+        reset();
+        q.reload();
+        router.push({ pathname: '/moment', params: { id } });
+      } catch (e) {
+        setError(e);
+      }
     } finally {
       setBusy(false);
     }
@@ -113,6 +121,7 @@ export default function Reflect() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={t.display} accessibilityRole="header">Reflect</Text>
         <Text style={[t.lead, styles.sub]}>Optional. Make sense of a moment whenever you want to.</Text>
+        {!online ? <OfflineBanner /> : null}
 
         <View style={styles.card}>
           <Text style={t.bodyStrong} nativeID="describe">Describe a moment</Text>
@@ -127,10 +136,9 @@ export default function Reflect() {
               <Chip key={k.kind} label={k.label} variant="outline" selected={kind === k.kind} onPress={() => setKind(k.kind)} style={styles.kind} />
             ))}
           </View>
-          {error && isNetwork(error) ? <OfflineBanner /> : null}
           {notice ? <InfoBox><Text style={t.note}>{notice}</Text></InfoBox> : null}
           <Button
-            label={error && !isNetwork(error) ? 'Try again' : 'See what was in play'}
+            label={error ? 'Try again' : 'See what was in play'}
             disabled={!ready} loading={busy} onPress={() => run(consent)}
           />
           <Text style={[t.caption, styles.private]}>

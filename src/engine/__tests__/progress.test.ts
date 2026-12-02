@@ -52,3 +52,16 @@ describe('progress cards', () => {
       .toEqual({ people: 2, items: [{ itemId: 'i', mean: 3, people: 2 }] });
   });
 });
+
+import { firstWeek } from '../today.ts';
+describe('firstWeek', () => {
+  const started = [{ startDate: '2026-11-02', lengthDays: 7 }];
+  it('is the first week until the first check-in, and the check-in opens on the last day', () => {
+    expect(firstWeek({ started, anyCheckin: false, today: '2026-11-02' })).toEqual({ firstWeek: true, checkinOpensOn: '2026-11-08' });
+    expect(firstWeek({ started, anyCheckin: false, today: '2026-11-08' })).toEqual({ firstWeek: true, checkinOpensOn: null });
+    expect(firstWeek({ started, anyCheckin: true, today: '2026-11-03' })).toEqual({ firstWeek: false, checkinOpensOn: null });
+  });
+  it('is not the first week once a second experiment has started', () => {
+    expect(firstWeek({ started: [...started, { startDate: '2026-11-09', lengthDays: 7 }], anyCheckin: false, today: '2026-11-10' }).firstWeek).toBe(false);
+  });
+});

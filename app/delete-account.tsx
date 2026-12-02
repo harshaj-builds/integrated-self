@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { deleteMyAccount, exportMyData } from '@/auth';
-import { colors, fonts, minTapTarget, radius, spacing } from '@/theme';
+import { BackLink, Button, Card, Screen, t } from '@/components';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 // docs/mockups/Delete account.png
 const DELETES = [
@@ -45,76 +45,54 @@ export default function DeleteAccount() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} style={styles.back} accessibilityRole="button">
-          <Text style={styles.backText}>‹  Back</Text>
-        </Pressable>
-        <Text style={styles.title} accessibilityRole="header">Delete your account?</Text>
-        <Text style={styles.body}>This cannot be undone. Everything is removed from our servers within 30 days.</Text>
+    <Screen
+      footer={
+        <>
+          <Button label="Delete account" variant="danger" disabled={!confirmed || busy !== null} loading={busy === 'delete'} onPress={onDelete} />
+          <Button label="Keep my account" variant="link" disabled={busy === 'delete'} onPress={() => router.back()} />
+        </>
+      }
+    >
+      <BackLink label="Back" />
+      <Text style={[t.display, styles.title]} accessibilityRole="header">Delete your account?</Text>
+      <Text style={t.lead}>This cannot be undone. Everything is removed from our servers within 30 days.</Text>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>This deletes</Text>
-          {DELETES.map((d) => (
-            <Text key={d} style={styles.item}>·  {d}</Text>
-          ))}
-        </View>
+      <Card style={styles.card}>
+        <Text style={t.bodyStrong}>This deletes</Text>
+        {DELETES.map((d) => (
+          <View key={d} style={styles.bullet}>
+            <Text style={t.bodyLarge} accessibilityElementsHidden importantForAccessibility="no">·</Text>
+            <Text style={[t.bodyLarge, styles.flex]}>{d}</Text>
+          </View>
+        ))}
+      </Card>
 
-        <Pressable style={[styles.btn, styles.outline]} onPress={onExport} disabled={busy !== null} accessibilityRole="button">
-          {busy === 'export' ? <ActivityIndicator color={colors.text} /> : <Text style={styles.outlineText}>Export my data first</Text>}
-        </Pressable>
+      <Button label="Export my data first" variant="secondary" loading={busy === 'export'} disabled={busy !== null} onPress={onExport} />
 
-        <Text style={styles.label}>Type DELETE to confirm</Text>
-        <TextInput
-          value={typed}
-          onChangeText={setTyped}
-          placeholder="DELETE"
-          placeholderTextColor={colors.textSecondary}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          style={styles.input}
-          accessibilityLabel="Type DELETE to confirm"
-        />
-
-        <View style={{ height: spacing.xxl }} />
-        <Pressable
-          style={[styles.btn, styles.danger, (!confirmed || busy !== null) && styles.disabled]}
-          onPress={onDelete}
-          disabled={!confirmed || busy !== null}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !confirmed }}
-        >
-          {busy === 'delete' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.dangerText}>Delete account</Text>}
-        </Pressable>
-        <Pressable style={styles.keep} onPress={() => router.back()} accessibilityRole="button">
-          <Text style={styles.keepText}>Keep my account</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+      <Text style={[t.bodyStrong, styles.label]} nativeID="confirm-label">Type DELETE to confirm</Text>
+      <TextInput
+        value={typed}
+        onChangeText={setTyped}
+        placeholder="DELETE"
+        placeholderTextColor={colors.textSecondary}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        style={styles.input}
+        accessibilityLabel="Type DELETE to confirm"
+        accessibilityLabelledBy="confirm-label"
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: spacing.md },
-  back: { minHeight: minTapTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.primary },
-  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.text, marginTop: spacing.md },
-  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.textSecondary },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
-  cardTitle: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text },
-  item: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
-  btn: { minHeight: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
-  outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  outlineText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.text },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.text, marginTop: spacing.sm },
+  title: { marginBottom: -spacing.xs },
+  card: { gap: spacing.sm, padding: spacing.lg + 2 },
+  bullet: { flexDirection: 'row', gap: spacing.md, paddingLeft: spacing.xs },
+  flex: { flex: 1 },
+  label: { marginTop: spacing.sm },
   input: {
-    minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg,
-    backgroundColor: colors.card, paddingHorizontal: spacing.lg, fontFamily: fonts.body, fontSize: 17, color: colors.text,
+    minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg, fontFamily: fonts.bodyMedium, fontSize: type.bodyLarge, color: colors.text,
   },
-  danger: { backgroundColor: colors.danger },
-  dangerText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.onPrimary },
-  disabled: { opacity: 0.5 },
-  keep: { minHeight: minTapTarget, alignItems: 'center', justifyContent: 'center' },
-  keepText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.primary },
 });

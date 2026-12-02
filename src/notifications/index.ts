@@ -74,7 +74,7 @@ export async function syncDailyReminders(cfg: EngineConfig) {
   if (!auth.user) return;
   const uid = auth.user.id;
   const [{ data: user }, { data: assignment }] = await Promise.all([
-    supabase.from('users').select('reminder_time, timezone').eq('id', uid).single(),
+    supabase.from('users').select('reminder_time, timezone, reminders_enabled').eq('id', uid).single(),
     supabase
       .from('assignments')
       .select('start_date, length_days, experiments(text)')
@@ -85,7 +85,7 @@ export async function syncDailyReminders(cfg: EngineConfig) {
       .maybeSingle(),
   ]);
   const text = (assignment?.experiments as { text: string } | null)?.text;
-  if (!user || !assignment || !text) return;
+  if (!user || !user.reminders_enabled || !assignment || !text) return;
 
   const [hh, mm] = user.reminder_time.split(':').map(Number);
   const tz = user.timezone || 'UTC';

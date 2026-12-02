@@ -84,7 +84,7 @@ Raw answers are stored once and never edited; scores and stages are derived from
 
 | Table | Key fields | Written by |
 | --- | --- | --- |
-| users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days, ai\_consent, ai\_consent\_at | Onboarding, Settings |
+| users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days, reminders\_enabled, ai\_consent, ai\_consent\_at | Onboarding, Settings |
 | items | id, function, kind (baseline, test, checkin, peer), stem, options with level per option, active, bank\_version | Content team |
 | responses | id, user\_id, item\_id, value, session\_id, source, created\_at | Baseline, tests, check-ins |
 | readings | id, user\_id, function, source (baseline, test, checkin), score, standard\_error, created\_at | Scoring job after each session |
@@ -96,8 +96,9 @@ Raw answers are stored once and never edited; scores and stages are derived from
 | checkins | id, user\_id, session\_id, item\_ids, local\_date | Weekly check-in (one row per finished check-in) |
 | no\_moment\_events | id, assignment\_id, date | "No moment yet" button |
 | resets | id, user\_id, started\_at, completed\_steps, caught (early, partway, after), followup (yes, little, no, null) | Stress reset, 1-hour follow-up |
-| moments | id, user\_id, text, kind (decision, conversation, surprise), title, read (JSON), read\_status (ok, declined, limit, safety), fit\_feedback (yes, not\_quite), created\_at | Reflect (stored only when saved) |
+| moments | id, user\_id, text, kind (decision, conversation, surprise), title, read (JSON), read\_status (ok, declined, limit, safety, pending), read\_attempts, fit\_feedback (yes, not\_quite), created\_at | Reflect (stored only when saved) |
 | ai\_reads | id, user\_id, local\_date | reflect-read (daily limit; server only) |
+| type\_changes | id, user\_id, from\_type, to\_type, created\_at | Settings > Your type ("type changed" marker; written by change-type only) |
 | peer\_invites, peer\_responses | invite: id, user\_id, invitee\_name, relationship (coworker, friend, partner, family), function, expires\_at, active. response: invite\_id, item\_id, value | Invite, web form |
 
 Notes:
@@ -443,7 +444,8 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - Title: a short past-tense summary, at most 40 characters, no period. A moment without a read uses its first line, cut at a word, at most 40 characters, with "..." when cut
 - Daily limit: 5 reads per person per local day (app\_config.aiReadsPerDay). Past the limit nothing is sent; the moment is saved and Reflect shows "You've used today's reads. Your moment is saved; try again tomorrow."
 - Safety: if the moment describes self-harm, a crisis or danger (or the request is declined), no function analysis is returned. The moment is saved, never gets a read, and shows "This sounds like a lot to carry. Reflect isn't the right tool for this moment. Please reach out to someone you trust or a professional."
-- Offline or a failed read: the moment stays in the form; the offline banner shows when the network is the cause, and the button reads "Try again" otherwise
+- Offline or a failed read (docs/mockups/Error state.png): the moment is saved as pending (on the phone first when offline) and What was in play shows "What happened · saved", "We could not get a read right now", "Your moment is saved. We will make the read when you are back online, or you can try again.", "Try again" and "Back to Reflect", with the offline banner when offline
+- Pending reads are retried automatically when the app opens or comes back online, only while AI reads are allowed (with consent off the moment stays saved without a read). Each moment is retried at most 3 times (app\_config.maxAutoReadRetries), then waits for "Try again". Retries count toward the daily limit; at the limit, retries stop until the next day. A retry sends the moment by id, so a deleted moment, or one from a deleted account, is never sent; deleting an account also clears anything still queued on the phone
 
 ## Outside view copy
 
@@ -454,6 +456,12 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - Card "What they see": "<6> questions about things they have observed, about <2> minutes", "A web page; no app or account needed", "Never your wheel, notes or reflections". "What you see": "Answers combined once <2> people respond, so no single answer stands out"
 - Button "Share invite link" opens the share sheet with "Could you answer <6> quick questions about me? It takes about <2> minutes. <link>"
 - "The link expires in 14 days. You can turn it off any time." Turning an invite off lives in Settings
+
+### Outside view invites (Settings > Privacy and data)
+
+- Row "Outside view invites" on Privacy and data opens the list of invites that have not expired
+- Each invite: "<Name> · <Relationship> · expires <date>" with a "Turn off" button. After turning off, the row reads "Turned off" and the link shows the "expired or turned off" page
+- No invites: "No active invites."
 - The invite is about the current focus function. The link is https://integratedself.app/invite/#<token> (app\_config.inviteLinkBase); the token is after # so it never reaches server logs
 
 ### Invitee web form (docs/mockups/Invitee web form.png)
@@ -474,8 +482,45 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - The read is returned to the phone and stored only if the person saves the moment. The server keeps only a count of reads per day for the limit (ai\_reads), deleted with the account
 - Server logs never include the moment's text
 
+## Settings copy
+
+### Settings (docs/mockups/Settings.png)
+
+- "‹ Today", title "Settings"; profile card with the initial, name and "Edit"
+- "Your type" (value: the type), "Daily reminder" (value: the time, or "Off"), "Check in 1 hour after a reset" (switch)
+- "Privacy and data", "Export my data", "How this works"
+- The lens card: "Cognitive functions are a lens for self-reflection, not a clinical or scientific measure. If you are struggling, a professional or someone you trust can help more than an app."
+- "Log out", "Delete account"
+- Not in v1: the 988 row (no 988 rows anywhere) and "Experiment length" (experiments stay 7 days, set by app\_config)
+- Edit name: sheet "Your name" (up to 40 characters), "Save", "Cancel"
+- Daily reminder: sheet "Daily reminder" with the time picker, "Save" (turns reminders on at that time) and, while on, "Turn off reminders". "Not now" in onboarding also turns them off. While off, no daily reminder is scheduled
+- Your type: the onboarding type grid ("Which type are you?", "Continue"), then "Change your type to <TYPE>?" with "Your wheel, path and focus will be rearranged around the new type. Your scores stay.", "Change type" and "Cancel". Focus is recomputed at once (no 14-day minimum) and applies from the next week's experiment; a "type changed" marker is stored for the wheel history
+- Export my data: the download opens at once; the link works for 24 hours
+- Log out: anything queued on the phone is synced first. If something still has not synced: "Log out?" with "Some entries haven't synced yet and will be lost.", "Log out" and "Cancel"
+
+### Privacy and data (docs/mockups/Privacy and data.png)
+
+- "‹ Settings", title "Privacy and data"
+- "What we store": "Your type, test and check-in answers, your wheel history, the tries you log, reset answers, and any moments or notes you write."
+- "Who can see it": "Only you. People you invite answer questions about you, but never see your data."
+- "AI reads in Reflect": "When you tap "See what was in play", that one moment's text and its kind are sent to Anthropic, our AI provider, to write the read. Your name, email, wheel and other moments are not sent." Retention and training terms are added after legal review
+- Switch "AI reads in Reflect", "Off means moments are saved without a read" (the same setting as the Reflect consent sheet); row "Outside view invites"
+- "Export my data", "Your download opens now. The link works for 24 hours.", "Delete account and all data"
+- Not in v1: "Share anonymous usage data" (the app has no analytics)
+
+### How this works (docs/mockups/How this works.png)
+
+- "‹ Settings", title "How this works", cards "The eight functions" (with "See all eight", which opens All eight), "The five stages", "How your wheel moves", "How your focus is picked", "What this is not", and the independence line. Copy as in the mockup
+
+### Delete account (docs/mockups/Delete account.png)
+
+- "‹ Back", "Delete your account?", copy as in the mockup; "Delete account" is enabled once DELETE is typed
+
 ## Empty states
 
+- **Day 1** (docs/mockups/Empty state · Day 1.png): from the first experiment until the first check-in is done. Greeting "Welcome, <Name>."; the experiment card reads "Your first experiment"; with no tries yet it shows "No tries yet. When the moment comes, try it, then log it here. Awkward counts." and only "I tried it"; the path row is hidden; the dashed card "Your progress shows up after week one" with "Log a few tries and do your first check-in. Your wheel and Progress fill in from there."
+- **First check-in**: opens on the last day of the first experiment. Before that, the check-in row is not tappable and reads "Weekly check-in", "Your first one opens <Weekday>"
+- **Progress tab before any card qualifies**: the same dashed card in place of the stats, above "Want an outside view?"
 - **Check-in saved** (toast on Today after the last check-in question): "Check-in saved", about 2 seconds
 - **Experiment library, locked experiments for a function**: under "<N> more unlock at <Stage>", the line "Unlocks at <Stage>: <short_title>, <short_title>, and <N> more", listing up to two locked short_titles of the next unlock stage (one: "Unlocks at <Stage>: <short_title>"; two: "... <short_title> and <short_title>"). For example "Unlocks at Practicing: Name the mood in the room out loud, and 2 more"
 - **Practice tab, no experiments for the function's stage** (no current experiment on it, nothing up next, nothing locked): title "No experiments for <Stage> yet", body "New ones are on the way. Your weekly experiment still counts.", button "Browse the library", which opens the experiment library showing that function at all stages. This is a fallback: launch content has at least 3 experiments per function per stage. Done before still shows below it
@@ -491,7 +536,7 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 | Test lower than score with nudges | Nudges reset with the new test as usual; the stage rule decides whether a down move becomes pending |
 | Skipped check-ins | No effect on scores; no streak messages |
 | Test abandoned midway | Saved as partial; resumes from Save for later; expires after 7 days with no reading written |
-| Offline | Tries, check-ins and reset answers queue on the device and sync with idempotency keys; AI reads wait for a connection (Error state screen) |
+| Offline | Tries, check-ins and reset answers queue on the device and sync with idempotency keys; a moment whose read could not be made is saved as pending and read later (see "Reflect copy") |
 | Timezone change | Day counts follow the device timezone at the time of each write; a week never ends early because of travel |
 | Delete account | Hard delete of every table above within 30 days, including peer responses about the user |
 
@@ -522,6 +567,7 @@ Every number in this spec is a starting value to tune after the beta, so keep th
 | Check-in no-repeat window | 8 weeks | Check-in question draw |
 | "About the same" on the test result | change under 0.05 | Test result |
 | AI reads per person per day | 5 | Reflect |
+| Automatic retries of a pending read | 3 | Reflect |
 | Peer questions per invite | 6 | Outside view |
 | Seconds per peer question | 15 | Invitee web form |
 

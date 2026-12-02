@@ -3,7 +3,7 @@ import { adminClient, corsHeaders, getCaller, json } from '../_shared/supabase.t
 
 const USER_TABLES = [
   'function_state', 'readings', 'responses', 'focus', 'assignments', 'tries',
-  'no_moment_events', 'resets', 'moments', 'checkins', 'ai_reads', 'peer_invites',
+  'no_moment_events', 'resets', 'moments', 'checkins', 'ai_reads', 'type_changes', 'peer_invites',
 ] as const;
 const EXPIRES_IN = 60 * 60 * 24;
 

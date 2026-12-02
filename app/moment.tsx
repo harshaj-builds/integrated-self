@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, ChevronLeft, ErrorView, FunctionBadge, InfoBox, LoadingView, Screen, t } from '@/components';
+import { Button, Card, ChevronLeft, ErrorView, FunctionBadge, InfoBox, LoadingView, OfflineBanner, RetryIcon, Screen, t } from '@/components';
 import { FUNCTION_NAMES, localDateOf, type FunctionCode } from '@/engine';
+import { useOnline } from '@/lib/online';
 import { useAsync } from '@/lib/useAsync';
-import { byStrength, deleteMoment, getDraft, loadMoment, saveMoment, setFit, type Moment } from '@/reflect/data';
+import { byStrength, deleteMoment, getDraft, LIMIT_LINE, loadMoment, retryRead, saveMoment, setFit, type Moment } from '@/reflect/data';
 import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 import { loadWeek } from '@/week/data';
 import { shortDate } from '@/wheel/copy';
@@ -18,6 +19,9 @@ export default function WhatWasInPlay() {
   const [m, setM] = useState<Moment | null>(null);
   const [busy, setBusy] = useState<'save' | 'find' | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const online = useOnline();
+  const [retrying, setRetrying] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (q.loading) return <LoadingView />;
   if (q.error || !q.data) return <ErrorView error={q.error ?? new Error('No moment')} onRetry={q.reload} />;
@@ -70,6 +74,53 @@ export default function WhatWasInPlay() {
   }
 
   const read = moment.read_status === 'ok' ? moment.read : null;
+
+  // docs/mockups/Error state.png: the moment is saved; its read is made later or on "Try again".
+  if (moment.read_status === 'pending') {
+    async function tryAgain() {
+      setRetrying(true);
+      setNotice(null);
+      try {
+        const r = await retryRead(moment.id!);
+        if (r.status === 'limit') setNotice(LIMIT_LINE);
+        else if (r.status === 'gone') router.back();
+        else q.reload();
+      } catch {
+        // Still offline or the read failed again: stays pending.
+      } finally {
+        setRetrying(false);
+      }
+    }
+    return (
+      <Screen
+        footer={
+          <>
+            <Button label="Try again" loading={retrying} onPress={tryAgain} />
+            <Button label="Back to Reflect" variant="link" onPress={() => router.back()} />
+          </>
+        }
+      >
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} hitSlop={8} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+            <ChevronLeft />
+          </Pressable>
+          <Text style={[t.title, styles.title]} accessibilityRole="header">What was in play</Text>
+        </View>
+        {!online ? <OfflineBanner /> : null}
+        <Card style={styles.card}>
+          <Text style={styles.happened}>What happened · saved</Text>
+          <Text style={t.body}>{moment.text}</Text>
+        </Card>
+        <Card style={styles.failed}>
+          <View style={styles.retryMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RetryIcon size={28} /></View>
+          <Text style={[t.heading, t.center]}>We could not get a read right now</Text>
+          <Text style={[t.secondary, t.center]}>Your moment is saved. We will make the read when you are back online, or you can try again.</Text>
+        </Card>
+        {notice ? <InfoBox><Text style={t.note}>{notice}</Text></InfoBox> : null}
+      </Screen>
+    );
+  }
+
   return (
     <Screen
       footer={
@@ -168,6 +219,8 @@ const styles = StyleSheet.create({
   fitText: { fontFamily: fonts.bodySemiBold, fontSize: type.body, color: colors.text },
   fitTextOn: { color: colors.primary },
   delete: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  failed: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
+  retryMark: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: spacing.md },
   find: { flex: 2.4 },
   save: { flex: 1 },

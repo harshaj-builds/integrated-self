@@ -1,59 +1,160 @@
-import { Link, router } from 'expo-router';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { exportMyData, signOut } from '@/auth';
-import { PlaceholderScreen } from '@/components';
-import { colors, fonts, minTapTarget, radius, spacing } from '@/theme';
+import { BackLink, Button, ErrorView, InfoBox, LoadingView, Screen, SettingsGroup, SettingsRow, Sheet, t } from '@/components';
+import { flush, pendingCount } from '@/lib/queue';
+import { useAsync } from '@/lib/useAsync';
+import { loadSettings, setFollowup, setName, setReminder } from '@/settings/data';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
-// Partial build of docs/mockups/Settings.png: only the account rows needed for Step 2.
+const toDate = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h!, m!, 0, 0);
+  return d;
+};
+const toHHMM = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const display = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// docs/mockups/Settings.png (no 988 row and no Experiment length row in v1: docs/spec.md "Settings").
 export default function Settings() {
+  const q = useAsync(loadSettings, []);
+  useFocusEffect(useCallback(() => q.reload(), [q.reload]));
+  const [sheet, setSheet] = useState<null | 'name' | 'reminder'>(null);
+  const [nameDraft, setNameDraft] = useState('');
+  const [time, setTime] = useState(new Date());
+  const [busy, setBusy] = useState<null | 'save' | 'off' | 'export' | 'logout'>(null);
+
+  if (q.loading && !q.data) return <LoadingView />;
+  if (q.error || !q.data) return <ErrorView error={q.error} onRetry={q.reload} />;
+  const d = q.data;
+
+  const run = async (what: NonNullable<typeof busy>, fn: () => Promise<unknown>) => {
+    setBusy(what);
+    try {
+      await fn();
+      setSheet(null);
+      q.reload();
+    } catch (e) {
+      Alert.alert((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   async function onExport() {
+    setBusy('export');
     try {
       const { url } = await exportMyData();
       await WebBrowser.openBrowserAsync(url);
     } catch (e) {
       Alert.alert((e as Error).message);
+    } finally {
+      setBusy(null);
     }
   }
 
+  async function onLogout() {
+    setBusy('logout');
+    await flush().catch(() => {});
+    const out = async () => {
+      await signOut();
+      router.replace('/welcome');
+    };
+    if (pendingCount() === 0) return out();
+    setBusy(null);
+    Alert.alert('Log out?', "Some entries haven't synced yet and will be lost.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log out', style: 'destructive', onPress: () => out() },
+    ]);
+  }
+
   return (
-    <PlaceholderScreen title="Settings">
-      <View style={styles.card}>
-        <Pressable style={styles.row} onPress={onExport} accessibilityRole="button">
-          <Text style={styles.rowText}>Export my data</Text>
-          <Text style={styles.chev}>›</Text>
+    <Screen
+      footer={
+        <>
+          <Button label="Log out" variant="secondary" loading={busy === 'logout'} onPress={onLogout} />
+          <Button label="Delete account" variant="dangerLink" onPress={() => router.push('/delete-account')} />
+        </>
+      }
+    >
+      <BackLink label="Today" />
+      <Text style={[t.display, styles.title]} accessibilityRole="header">Settings</Text>
+
+      <View style={styles.profile}>
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.initial}>{(d.name || '?').slice(0, 1).toUpperCase()}</Text>
+        </View>
+        <Text style={styles.name} numberOfLines={1}>{d.name}</Text>
+        <Pressable
+          onPress={() => { setNameDraft(d.name); setSheet('name'); }}
+          hitSlop={8} style={styles.edit} accessibilityRole="button" accessibilityLabel="Edit name"
+        >
+          <Text style={styles.editText}>Edit</Text>
         </Pressable>
       </View>
-      <Pressable
-        style={styles.logout}
-        onPress={async () => {
-          await signOut();
-          router.dismissAll();
-          router.replace('/welcome');
-        }}
-        accessibilityRole="button"
-      >
-        <Text style={styles.logoutText}>Log out</Text>
-      </Pressable>
-      <Link href="/delete-account" asChild>
-        <Pressable style={styles.delete} accessibilityRole="button">
-          <Text style={styles.deleteText}>Delete account</Text>
-        </Pressable>
-      </Link>
-    </PlaceholderScreen>
+
+      <SettingsGroup>
+        <SettingsRow first label="Your type" value={d.type ?? ''} onPress={() => router.push('/change-type')} />
+        <SettingsRow
+          label="Daily reminder"
+          value={d.remindersEnabled ? display(toDate(d.reminderTime)) : 'Off'}
+          onPress={() => { setTime(toDate(d.reminderTime)); setSheet('reminder'); }}
+        />
+        <SettingsRow
+          label="Check in 1 hour after a reset"
+          toggle={{ value: d.followupEnabled, onChange: (v) => run('save', () => setFollowup(v)) }}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsRow first label="Privacy and data" onPress={() => router.push('/privacy')} />
+        <SettingsRow label="Export my data" onPress={busy ? undefined : onExport} />
+        <SettingsRow label="How this works" onPress={() => router.push('/how-this-works')} />
+      </SettingsGroup>
+
+      <InfoBox>
+        <Text style={t.body}>
+          Cognitive functions are a lens for self-reflection, not a clinical or scientific measure. If you are struggling, a professional or someone you trust can help more than an app.
+        </Text>
+      </InfoBox>
+
+      <Sheet visible={sheet === 'name'} title="Your name" onClose={() => setSheet(null)}>
+        <TextInput
+          value={nameDraft} onChangeText={setNameDraft} maxLength={40} autoFocus autoCapitalize="words" autoCorrect={false}
+          textContentType="givenName" style={styles.input} accessibilityLabel="Your name"
+        />
+        <Button label="Save" disabled={!nameDraft.trim()} loading={busy === 'save'} onPress={() => run('save', () => setName(nameDraft))} />
+        <Button label="Cancel" variant="link" onPress={() => setSheet(null)} />
+      </Sheet>
+
+      <Sheet visible={sheet === 'reminder'} title="Daily reminder" onClose={() => setSheet(null)}>
+        <DateTimePicker value={time} mode="time" display="spinner" onChange={(_, v) => v && setTime(v)} textColor={colors.text} />
+        <Button label="Save" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save', () => setReminder(toHHMM(time)))} />
+        {d.remindersEnabled ? (
+          <Button label="Turn off reminders" variant="link" loading={busy === 'off'} disabled={!!busy} onPress={() => run('off', () => setReminder(null))} />
+        ) : null}
+      </Sheet>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg },
-  row: { minHeight: 56, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowText: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
-  chev: { fontSize: 22, color: colors.textSecondary },
-  logout: {
-    minHeight: 52, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xxl,
+  title: { marginBottom: spacing.xs },
+  profile: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.lg, backgroundColor: colors.card, borderRadius: radius.lg + 4,
+    borderWidth: 1, borderColor: colors.border, padding: spacing.lg,
   },
-  logoutText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.text },
-  delete: { minHeight: minTapTarget, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.danger },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: fonts.serifRegular, fontSize: type.title - 2, color: colors.primary },
+  name: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge + 2, color: colors.text },
+  edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  editText: { fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge, color: colors.primary },
+  input: {
+    minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg, fontFamily: fonts.bodyMedium, fontSize: type.bodyLarge, color: colors.text,
+  },
 });

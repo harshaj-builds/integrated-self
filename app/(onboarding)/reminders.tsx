@@ -43,8 +43,9 @@ export default function Reminders() {
   async function finish(turnOn: boolean) {
     setBusy(turnOn ? 'on' : 'off');
     try {
-      const patch: { onboarding_completed_at: string; reminder_time?: string; followup_enabled?: boolean } = {
+      const patch: { onboarding_completed_at: string; reminders_enabled: boolean; reminder_time?: string; followup_enabled?: boolean } = {
         onboarding_completed_at: new Date().toISOString(),
+        reminders_enabled: turnOn, // "Not now": Settings shows the daily reminder as Off
       };
       if (turnOn) {
         patch.reminder_time = toHHMM(time!);

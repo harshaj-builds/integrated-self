@@ -4,7 +4,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  Button, CheckIcon, ErrorView, InfoBox, LoadingView, PathIcon, PulseIcon, RowCard, t, Toast,
+  Button, CalendarIcon, CheckIcon, ErrorView, InfoBox, LoadingView, PathIcon, PulseIcon, RowCard, SoonCard, t, Toast,
 } from '@/components';
 import { takeToast } from '@/lib/toast';
 import { countedTries, dayPart, pathProgress, weekInfo } from '@/engine';
@@ -56,7 +56,7 @@ export default function Today() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={t.secondary}>{dateLine}</Text>
-            <Text style={[t.title, styles.greeting]} accessibilityRole="header">{greeting(dayPart(hour, d.cfg), d.name)}</Text>
+            <Text style={[t.title, styles.greeting]} accessibilityRole="header">{d.firstWeek ? `Welcome, ${d.name}.` : greeting(dayPart(hour, d.cfg), d.name)}</Text>
           </View>
           <Pressable style={styles.avatar} onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings">
             <Text style={styles.avatarText}>{(d.name.trim()[0] ?? '').toUpperCase()}</Text>
@@ -69,14 +69,25 @@ export default function Today() {
 
         <FocusCard d={d} onChanged={q.reload} />
 
-        <RowCard icon={<PathIcon />} iconBg={colors.tint} title={path.title} line={path.line} onPress={() => router.push('/path')} />
-        {!d.checkinDone ? (
+        {!d.firstWeek ? (
+          <RowCard icon={<PathIcon />} iconBg={colors.tint} title={path.title} line={path.line} onPress={() => router.push('/path')} />
+        ) : null}
+        {d.checkinOpensOn ? (
+          <View style={styles.soon} accessible accessibilityLabel={`Weekly check-in. Your first one opens ${weekday(d.checkinOpensOn)}`}>
+            <View style={styles.soonIcon}><CalendarIcon /></View>
+            <View style={styles.flex}>
+              <Text style={styles.soonTitle}>Weekly check-in</Text>
+              <Text style={t.secondary}>{`Your first one opens ${weekday(d.checkinOpensOn)}`}</Text>
+            </View>
+          </View>
+        ) : !d.checkinDone ? (
           <RowCard
             icon={<CheckIcon />} iconBg={colors.tint} title="Weekly check-in"
             line={`${d.cfg.checkinQuestionsPerWeek} questions · about ${d.cfg.checkinMinutes} minutes`}
             action="Start" onPress={() => router.push('/check-in')}
           />
         ) : null}
+        {d.firstWeek ? <SoonCard /> : null}
         <RowCard
           icon={<PulseIcon color={functionColors.Se.fg} />} iconBg={functionColors.Se.bg}
           title="Feeling stressed?" line="60-second reset" onPress={() => router.push('/reset')}
@@ -125,16 +136,21 @@ function FocusCard({ d, onChanged }: { d: WeekData; onChanged: () => void }) {
   const w = weekInfo(cur.start_date, cur.length_days, d.today, d.cfg);
   const dayNumber = Math.max(1, Math.min(w.dayNumber, cur.length_days));
   const counted = countedTries(d.tries, d.cfg).counted.length;
+  // Day 1 empty state: first experiment with no tries yet (docs/mockups/Empty state · Day 1.png).
+  const firstNoTries = d.firstWeek && d.tries.length === 0 && !d.noMomentToday;
 
   return (
     <View style={styles.dark}>
       <Pressable onPress={() => router.push('/experiment')} accessibilityRole="button" accessibilityHint="Opens this week's experiment" style={styles.darkBody}>
         <View style={styles.darkRow}>
-          <Text style={styles.darkLabel}>Your focus this week</Text>
+          <Text style={styles.darkLabel}>{d.firstWeek ? 'Your first experiment' : 'Your focus this week'}</Text>
           <Text style={styles.darkLabel}>{`Day ${dayNumber} of ${cur.length_days}`}</Text>
         </View>
         <Chip fn={fn} />
         <Text style={styles.darkTitle}>{cur.experiment.text}</Text>
+        {firstNoTries ? (
+          <Text style={styles.darkSecondary}>No tries yet. When the moment comes, try it, then log it here. Awkward counts.</Text>
+        ) : (
         <View style={styles.darkRow}>
           <View style={styles.dots} accessible accessibilityLabel={`Day ${dayNumber} of ${cur.length_days}`}>
             {Array.from({ length: cur.length_days }, (_, i) => (
@@ -146,8 +162,11 @@ function FocusCard({ d, onChanged }: { d: WeekData; onChanged: () => void }) {
           </View>
           <Text style={styles.darkSecondary}>{triesLogged(counted)}</Text>
         </View>
+        )}
       </Pressable>
-      {d.noMomentToday ? (
+      {firstNoTries ? (
+        <Button label="I tried it" variant="secondary" style={styles.white} onPress={() => router.push('/log-try')} />
+      ) : d.noMomentToday ? (
         <Text style={styles.darkSecondary}>No moment today. That is fine.</Text>
       ) : (
         <View style={styles.buttons}>
@@ -177,7 +196,15 @@ function Chip({ fn }: { fn: Parameters<typeof fnLabel>[0] }) {
   );
 }
 
+const weekday = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+
 const styles = StyleSheet.create({
+  soon: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.lg, backgroundColor: colors.mutedFill, borderRadius: radius.lg + 4,
+    borderWidth: 1, borderColor: colors.border, padding: spacing.lg, minHeight: 64,
+  },
+  soonIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
+  soonTitle: { fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge + 2, color: colors.text },
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.xl - 4, paddingTop: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.sm },

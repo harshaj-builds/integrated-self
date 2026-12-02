@@ -391,6 +391,7 @@ export type Database = {
           idempotency_key: string
           kind: string | null
           read: Json | null
+          read_attempts: number
           read_status: string
           text: string
           title: string | null
@@ -404,6 +405,7 @@ export type Database = {
           idempotency_key?: string
           kind?: string | null
           read?: Json | null
+          read_attempts?: number
           read_status?: string
           text: string
           title?: string | null
@@ -416,6 +418,7 @@ export type Database = {
           idempotency_key?: string
           kind?: string | null
           read?: Json | null
+          read_attempts?: number
           read_status?: string
           text?: string
           title?: string | null
@@ -797,6 +800,39 @@ export type Database = {
           },
         ]
       }
+      type_changes: {
+        Row: {
+          created_at: string
+          from_type: string | null
+          id: string
+          to_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_type?: string | null
+          id?: string
+          to_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          from_type?: string | null
+          id?: string
+          to_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "type_changes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       users: {
         Row: {
           ai_consent: boolean | null
@@ -809,6 +845,7 @@ export type Database = {
           name: string | null
           onboarding_completed_at: string | null
           reminder_time: string
+          reminders_enabled: boolean
           timezone: string
           type: string | null
           type_set_at: string | null
@@ -828,6 +865,7 @@ export type Database = {
           name?: string | null
           onboarding_completed_at?: string | null
           reminder_time?: string
+          reminders_enabled?: boolean
           timezone?: string
           type?: string | null
           type_set_at?: string | null
@@ -846,6 +884,7 @@ export type Database = {
           name?: string | null
           onboarding_completed_at?: string | null
           reminder_time?: string
+          reminders_enabled?: boolean
           timezone?: string
           type?: string | null
           type_set_at?: string | null

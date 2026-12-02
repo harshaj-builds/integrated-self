@@ -353,6 +353,7 @@ export type Database = {
         Row: {
           active: boolean
           bank_version: string
+          baseline_eligible: boolean
           created_at: string
           function: Database["public"]["Enums"]["function_code"]
           id: string
@@ -364,6 +365,7 @@ export type Database = {
         Insert: {
           active?: boolean
           bank_version?: string
+          baseline_eligible?: boolean
           created_at?: string
           function: Database["public"]["Enums"]["function_code"]
           id?: string
@@ -374,6 +376,7 @@ export type Database = {
         Update: {
           active?: boolean
           bank_version?: string
+          baseline_eligible?: boolean
           created_at?: string
           function?: Database["public"]["Enums"]["function_code"]
           id?: string
@@ -612,23 +615,23 @@ export type Database = {
       }
       reset_content: {
         Row: {
+          banner: string
+          function: Database["public"]["Enums"]["function_code"]
           is_sample: boolean
           strain: string
-          tagline: string
-          type: string
         }
         ComputedFields: never
         Insert: {
+          banner: string
+          function: Database["public"]["Enums"]["function_code"]
           is_sample?: boolean
           strain: string
-          tagline: string
-          type: string
         }
         Update: {
+          banner?: string
+          function?: Database["public"]["Enums"]["function_code"]
           is_sample?: boolean
           strain?: string
-          tagline?: string
-          type?: string
         }
         Relationships: []
       }

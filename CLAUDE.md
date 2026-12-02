@@ -27,6 +27,7 @@ Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep bu
 - `npm run typecheck` before calling anything done.
 - `npm start` runs Metro for the development build.
 - `npm run build:dev:ios` builds the development client with EAS.
+- Content: `content/schema.md` is the file format. `npm run content:validate` checks `content/final/`; `npm run content:import -- --confirm-import` validates, imports, then removes the sample content.
 
 ## Backend (Supabase)
 

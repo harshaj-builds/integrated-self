@@ -6,12 +6,10 @@ import type { LocalItem } from './store';
  * unfiltered by type, so the request says nothing about the person.
  */
 export async function loadItems(kind: 'finder' | 'baseline'): Promise<LocalItem[]> {
-  const { data, error } = await supabase
-    .from('items')
-    .select('id, function, stem, options, created_at')
-    .eq('kind', kind)
-    .eq('active', true)
-    .order('created_at');
+  // Baseline questions are test items flagged baseline_eligible (docs/spec.md "Baseline").
+  let q = supabase.from('items').select('id, function, stem, options, created_at').eq('active', true);
+  q = kind === 'baseline' ? q.eq('kind', 'test').eq('baseline_eligible', true) : q.eq('kind', kind);
+  const { data, error } = await q.order('created_at');
   if (error) throw error;
   return (data ?? []).map(({ created_at: _c, ...i }) => i as unknown as LocalItem);
 }

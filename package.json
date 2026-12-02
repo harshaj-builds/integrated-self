@@ -18,6 +18,8 @@
     "test:e2e": "node scripts/score-session-test.mjs",
     "seed:sample": "node scripts/seed-dev.mjs",
     "remove:sample": "node scripts/remove-sample-content.mjs",
+    "content:validate": "node scripts/validate-content.mjs",
+    "content:import": "node scripts/import-content.mjs",
     "seed:demo": "node --no-warnings scripts/seed-demo-user.ts"
   },
   "dependencies": {

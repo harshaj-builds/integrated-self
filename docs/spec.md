@@ -85,12 +85,12 @@ Raw answers are stored once and never edited; scores and stages are derived from
 | Table | Key fields | Written by |
 | --- | --- | --- |
 | users | id, name, type, type\_set\_at, timezone, reminder\_time, followup\_enabled, experiment\_length\_days, reminders\_enabled, ai\_consent, ai\_consent\_at | Onboarding, Settings |
-| items | id, function, kind (baseline, test, checkin, peer), stem, options with level per option, active, bank\_version | Content team |
+| items | id, function, kind (test, checkin, peer, finder), stem, options with level per option, baseline\_eligible (test items only), active, bank\_version | Content team |
 | responses | id, user\_id, item\_id, value, session\_id, source, created\_at | Baseline, tests, check-ins |
 | readings | id, user\_id, function, source (baseline, test, checkin), score, standard\_error, created\_at | Scoring job after each session |
 | function\_state | user\_id, function, test\_score, nudge\_total, score, stage, pending\_stage, pending\_count, measured, last\_test\_at | Scoring job |
 | focus | user\_id, function, phase, started\_at, set\_by (system, user) | Focus job |
-| experiments | id, function, stage, unlock\_stage, text, steps, tags | Content team |
+| experiments | id, function, stage, unlock\_stage, sort\_order, text, short\_text, short\_title, why, framing, steps, tags | Content team |
 | assignments | id, user\_id, experiment\_id, start\_date, length\_days, status | Today, Library, Week summary |
 | tries | id, assignment\_id, feel (awkward, okay, good), note, created\_at | Log a try |
 | checkins | id, user\_id, session\_id, item\_ids, local\_date | Weekly check-in (one row per finished check-in) |
@@ -147,7 +147,7 @@ Every test and baseline item uses the same five timing options. Each option maps
 | --- | --- | --- |
 | I usually do not notice | Unaware | 0.5 |
 | Later, when I think back | Noticing | 1.5 |
-| By the end of the conversation | Practicing | 2.5 |
+| Before the moment was over | Practicing | 2.5 |
 | While it is happening | Comfortable | 3.5 |
 | Early, and I adjust as I go | Integrated | 4.5 |
 
@@ -201,6 +201,8 @@ v is each item's value and s is their standard deviation. A test needs at least 
 ### Baseline
 
 The onboarding baseline is 12 items: 3 for each of the main four. It produces a starting T for those four with a wider standard error. The outside four stay not measured until their own test.
+
+Baseline items are ordinary test items flagged `baseline_eligible`; there is no separate baseline bank. Every function needs 3 of them, since any function can be in someone's main four. The baseline uses the first 3 eligible items of each main-four function in content order. They stay in the test bank, so a later test can draw them too.
 
 ### What a new test does
 
@@ -376,6 +378,8 @@ Each week gets one experiment for the focus function at its current stage, chose
 
 ### Content needed for launch
 
+The column-by-column format for every content file, with limits and examples, is in `content/schema.md`. `scripts/validate-content.mjs` checks the files and `scripts/import-content.mjs` loads them.
+
 At least 3 experiments for each function at each stage: 8 × 5 × 3 = 120. Each needs a one-line framing per stack position (the same Fe experiment reads differently as someone's home base than as their growth edge).
 
 Each experiment also needs a `short_title`: imperative, sentence case, 50 characters or fewer, no trailing period (for example "Say thanks out loud for one specific thing"). It is the title on the Practice tab ("This week", "Done before"). The database rejects a real (non-sample) experiment without a valid one, so an import without it fails.
@@ -384,7 +388,7 @@ Each experiment also needs a `short_title`: imperative, sentence case, 50 charac
 
 - Four steps: Pause (breathing, 3 rounds of in 4 / out 6 seconds, 30 seconds), Ground (30-second countdown), Shift, Check. Steps 3 and 4 have no timer. Today calls it a "60-second reset"
 - Steps 1, 2 and 3 show only the short line "This reset is for everyday stress. If you are struggling, reach out to a professional or someone you trust." Step 4 shows no line. No step has a call or text button
-- The type line on steps 1 and 2 ("Built for INTP: …") and the strain text on step 3 come from `reset_content`, one row per type. Step 3 always names the function in position 4 (the growth edge), not the current focus
+- The type line on steps 1 and 2 ("Built for INTP: …") and the strain text on step 3 come from `reset_content`, one row per growth-edge function (8 rows; each growth edge belongs to two types, for example Fe for INTP and ISTP). The app shows the banner as "Built for <TYPE>: <banner>" and replaces "{type}" in the strain text with the person's type. Step 3 always names the function in position 4 (the growth edge), not the current focus
 - The step 3 answer ("Name one thing you can control in the next hour") is never stored
 - "Skip step" moves on without counting the step in `completed_steps`. Closing early saves the reset with the steps completed so far, if any
 - The 1-hour follow-up is scheduled only if the Settings switch and the step 4 "Ask me in an hour" switch are both on (the step 4 switch is hidden when the setting is off) and fewer than 2 notifications are already set for that day. When the cap is reached, the follow-up is skipped and the daily reminder kept

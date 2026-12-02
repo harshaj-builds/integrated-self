@@ -20,8 +20,14 @@ export async function loadReset(): Promise<ResetData> {
   const { data: user, error } = await supabase.from('users').select('type, followup_enabled').eq('id', auth.user.id).single();
   if (error) throw error;
   if (!isType(user.type)) throw new Error('No type set');
-  const { data: rc, error: rErr } = await supabase.from('reset_content').select('tagline, strain').eq('type', user.type).maybeSingle();
-  if (rErr) throw rErr;
   const edge = stackOf(user.type).find((f) => positionOf(user.type as PersonalityType, f) === 4)!;
-  return { uid: auth.user.id, type: user.type, followupEnabled: user.followup_enabled, tagline: rc?.tagline ?? null, strain: rc?.strain ?? null, edge, cfg };
+  // One row per growth edge, shared by the two types that have it (docs/spec.md "Stress reset").
+  const { data: rc, error: rErr } = await supabase.from('reset_content').select('banner, strain').eq('function', edge).maybeSingle();
+  if (rErr) throw rErr;
+  return {
+    uid: auth.user.id, type: user.type, followupEnabled: user.followup_enabled,
+    tagline: rc ? `Built for ${user.type}: ${rc.banner}` : null,
+    strain: rc ? rc.strain.replaceAll('{type}', user.type) : null,
+    edge, cfg,
+  };
 }

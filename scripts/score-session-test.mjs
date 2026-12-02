@@ -29,20 +29,20 @@ const check = (name, ok, detail = '') => {
 
 const TAG = `e2e-${randomUUID().slice(0, 8)}`;
 const FNS = ['Ti', 'Te', 'Fi', 'Fe', 'Ni', 'Ne', 'Si', 'Se'];
-const scale = ['I usually do not notice', 'Later, when I think back', 'By the end of the conversation', 'While it is happening', 'Early, and I adjust as I go']
+const scale = ['I usually do not notice', 'Later, when I think back', 'Before the moment was over', 'While it is happening', 'Early, and I adjust as I go']
   .map((label, i) => ({ label, level: 0.5 + i }));
 
 async function main() {
   // Items: 3 baseline per main-four function, 12 Fe test items, one check-in question.
   const itemRows = [
-    ...['Ti', 'Ne', 'Si', 'Fe'].flatMap((f) => [1, 2, 3].map((n) => ({ function: f, kind: 'baseline', stem: `${TAG} ${f} b${n}`, options: scale }))),
-    ...Array.from({ length: 12 }, (_, n) => ({ function: 'Fe', kind: 'test', stem: `${TAG} Fe t${n}`, options: scale })),
-    { function: 'Fe', kind: 'checkin', stem: `${TAG} checkin`, options: FNS.map((f) => ({ label: f, function: f })) },
+    ...['Ti', 'Ne', 'Si', 'Fe'].flatMap((f) => [1, 2, 3].map((n) => ({ function: f, kind: 'test', baseline_eligible: true, stem: `${TAG} ${f} b${n}`, options: scale }))),
+    ...Array.from({ length: 12 }, (_, n) => ({ function: 'Fe', kind: 'test', baseline_eligible: false, stem: `${TAG} Fe t${n}`, options: scale })),
+    { function: 'Fe', kind: 'checkin', baseline_eligible: false, stem: `${TAG} checkin`, options: FNS.map((f) => ({ label: f, function: f })) },
   ];
-  const { data: items, error: iErr } = await admin.from('items').insert(itemRows).select('id, function, kind');
+  const { data: items, error: iErr } = await admin.from('items').insert(itemRows).select('id, function, kind, baseline_eligible');
   if (iErr) throw iErr;
-  const baselineItems = items.filter((i) => i.kind === 'baseline');
-  const testItems = items.filter((i) => i.kind === 'test');
+  const baselineItems = items.filter((i) => i.baseline_eligible);
+  const testItems = items.filter((i) => i.kind === 'test' && !i.baseline_eligible);
   const checkinItem = items.find((i) => i.kind === 'checkin');
 
   // User: INTP.

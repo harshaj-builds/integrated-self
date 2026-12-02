@@ -16,7 +16,7 @@ const STAGES = ['Unaware', 'Noticing', 'Practicing', 'Comfortable', 'Integrated'
 
 // Answer scale from docs/spec.md "Answer scale".
 const SCALE = [
-  'I usually do not notice', 'Later, when I think back', 'By the end of the conversation',
+  'I usually do not notice', 'Later, when I think back', 'Before the moment was over',
   'While it is happening', 'Early, and I adjust as I go',
 ].map((label, i) => ({ label, level: 0.5 + i }));
 
@@ -40,13 +40,13 @@ const LEAN = {
 
 const items = [];
 
-// Baseline: 3 per function (any type's main four is covered). First Ti item is the mockup's.
+// Baseline-eligible test items: 3 per function (any type's main four is covered). First Ti item is the mockup's.
 for (const f of FNS) {
   SITUATION[f].forEach((s, i) => {
     const stem = f === 'Ti' && i === 0
       ? 'When an explanation does not add up, when do you usually notice?'
       : `[Sample] When ${s}, when do you usually notice?`;
-    items.push({ function: f, kind: 'baseline', stem, options: SCALE, bank_version: 'sample' });
+    items.push({ function: f, kind: 'test', baseline_eligible: true, stem, options: SCALE, bank_version: 'sample' });
   });
 }
 
@@ -146,15 +146,20 @@ for (const f of FNS) {
   }
 }
 
-// Reset copy per type (steps 1-3). INTP is the mockup copy; the rest are samples.
-const TYPES = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
-const resetContent = TYPES.map((type) => type === 'INTP'
+// Reset copy per growth edge (position 4), shared by the two types that have it. The app shows
+// "Built for <TYPE>: <banner>" and replaces {type} in strain. Fe (INTP, ISTP) is the mockup copy.
+const resetContent = FNS.map((f) => f === 'Fe'
   ? {
-      type, is_sample: true,
-      tagline: 'Built for INTP: step out of analysis and tune in',
-      strain: 'Under stress, INTPs can feel unappreciated or suddenly flooded with emotion. That is Connection under strain. It is a signal, not the whole truth.',
+      function: f, is_sample: true,
+      banner: 'step out of analysis and tune in',
+      strain: 'Under stress, {type}s can feel unappreciated or suddenly flooded with emotion. That is Connection under strain. It is a signal, not the whole truth.',
     }
-  : { type, is_sample: true, tagline: `[Sample] Built for ${type}`, strain: `[Sample] Under stress, ${type}s can feel their growth edge under strain. It is a signal, not the whole truth.` });
+  : { function: f, is_sample: true, banner: `[Sample] tune in to ${f}`, strain: `[Sample] Under stress, {type}s can feel ${f} under strain. It is a signal, not the whole truth.` });
+async function topUpReset() {
+  const r = await admin.from('reset_content').upsert(resetContent, { onConflict: 'function', ignoreDuplicates: true }).select('function');
+  if (r.error) throw r.error;
+  console.log(`reset_content added: ${r.data.length}`);
+}
 
 // Wheel and function detail content. INTP's rows and the Fe and Se taglines are the mockup copy
 // (All eight functions, Fe · Overview, Se · not measured yet); the rest are samples.
@@ -290,6 +295,7 @@ if ((existing.count ?? 0) > 0) {
   console.log(`Items and experiments already present (${existing.count} items); left as they are.`);
   await topUpGroup4();
   await topUpGroup5();
+  await topUpReset();
   process.exit(0);
 }
 
@@ -299,11 +305,9 @@ const e = await admin.from('experiments').insert(experiments).select('id');
 if (e.error) throw e.error;
 await topUpGroup4();
 await topUpGroup5();
-const rc = await admin.from('reset_content').insert(resetContent).select('type');
-if (rc.error) throw rc.error;
+await topUpReset();
 
 const byKind = i.data.reduce((m, r) => ({ ...m, [r.kind]: (m[r.kind] ?? 0) + 1 }), {});
 console.log(`Seeded sample content into ${url}`);
 console.log(`  items: ${i.data.length}`, byKind);
 console.log(`  experiments: ${e.data.length}`);
-console.log(`  reset_content: ${rc.data.length}`);

@@ -280,14 +280,26 @@ async function main() {
     check('update app_config is rejected (read-only)', denied(cfgWrite), errMsg(cfgWrite));
 
     // reset_content: readable when signed in, never writable by clients, hidden from anon.
-    const rcRead = await A.client.from('reset_content').select('type').limit(1);
+    const rcRead = await A.client.from('reset_content').select('function').limit(1);
     check('read reset_content works when signed in', !rcRead.error, errMsg(rcRead));
-    const rcIns = await A.client.from('reset_content').insert({ type: 'INTP', tagline: 'x', strain: 'x' }).select();
+    const rcIns = await A.client.from('reset_content').insert({ function: 'Fe', banner: 'x', strain: 'x' }).select();
     check('insert reset_content is rejected', !!rcIns.error, errMsg(rcIns));
-    const rcUpd = await A.client.from('reset_content').update({ tagline: 'x' }).eq('type', 'INTP').select();
+    const rcUpd = await A.client.from('reset_content').update({ banner: 'x' }).eq('function', 'Fe').select();
     check('update reset_content is rejected', denied(rcUpd), errMsg(rcUpd));
-    const rcAnon = await createClient(URL_, PUB, opts).from('reset_content').select('type');
+    const rcAnon = await createClient(URL_, PUB, opts).from('reset_content').select('function');
     check('anon cannot read reset_content', !!rcAnon.error || rcAnon.data.length === 0, errMsg(rcAnon));
+
+    // Before sign-in: finder questions and baseline-eligible test items only.
+    const anonItems = await createClient(URL_, PUB, opts).from('items').select('kind, baseline_eligible');
+    check('anon reads baseline-eligible test items', !anonItems.error && anonItems.data.some((i) => i.kind === 'test' && i.baseline_eligible), errMsg(anonItems));
+    check('anon reads no other test, check-in or peer items',
+      !anonItems.error && anonItems.data.every((i) => i.kind === 'finder' || (i.kind === 'test' && i.baseline_eligible)), errMsg(anonItems));
+    const oldKind = await admin.from('items').insert({ function: 'Fe', kind: 'baseline', stem: 'x', options: [] }).select('id');
+    check("the old 'baseline' item kind is rejected", !!oldKind.error, errMsg(oldKind));
+    if (oldKind.data?.[0]) await admin.from('items').delete().eq('id', oldKind.data[0].id);
+    const badFlag = await admin.from('items').insert({ function: 'Fe', kind: 'peer', baseline_eligible: true, stem: 'x', options: [] }).select('id');
+    check('baseline_eligible is rejected on a non-test item', !!badFlag.error, errMsg(badFlag));
+    if (badFlag.data?.[0]) await admin.from('items').delete().eq('id', badFlag.data[0].id);
 
     // users.is_demo can only be set by the server.
     const demoSet = await A.client.from('users').update({ is_demo: true }).eq('id', A.id).select('is_demo');

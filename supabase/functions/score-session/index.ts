@@ -41,7 +41,7 @@ type FsRow = {
   measured: boolean;
   last_test_at: string | null;
 };
-type ItemRow = { id: string; function: FunctionCode; kind: string; options: { function?: FunctionCode; level?: number }[] };
+type ItemRow = { id: string; function: FunctionCode; kind: string; baseline_eligible: boolean; options: { function?: FunctionCode; level?: number }[] };
 type ResponseRow = { item_id: string; value: number; session_id: string; source: Kind; created_at: string; items: ItemRow };
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
 
     const { data: sessionRows, error: sErr } = await admin
       .from('responses')
-      .select('item_id, value, session_id, source, created_at, items!inner(id, function, kind, options)')
+      .select('item_id, value, session_id, source, created_at, items!inner(id, function, kind, baseline_eligible, options)')
       .eq('user_id', uid)
       .eq('session_id', sessionId);
     if (sErr) throw sErr;
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     } else if (kind === 'baseline') {
       const byFn: Partial<Record<FunctionCode, number[]>> = {};
       for (const r of session) {
-        if (r.items.kind !== 'baseline') return json({ error: 'bad_baseline_session' }, 400);
+        if (r.items.kind !== 'test' || !r.items.baseline_eligible) return json({ error: 'bad_baseline_session' }, 400);
         (byFn[r.items.function] ??= []).push(Number(r.value));
       }
       for (const [fn, res] of Object.entries(scoreBaseline(byFn, cfg)) as [FunctionCode, ReturnType<typeof scoreTest>][]) {

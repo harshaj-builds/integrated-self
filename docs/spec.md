@@ -439,6 +439,7 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 
 - Made by the reflect-read Edge Function with Claude Sonnet 5.5 (claude-sonnet-5-5), structured output, low effort. The prompt keeps it to the person's own words, no diagnosis, no scores or stages
 - Each function's line is one sentence of at most 12 words; "Try next time" is at most 25 words (guidance in the prompt, not enforced)
+- Lines describe what happened, never what the person failed to do: no "did not", "didn't", "failed to" or "should have". A Light function says what was quieter, for example "A direct ask stayed in the background this time."
 - Title: a short past-tense summary, at most 40 characters, no period. A moment without a read uses its first line, cut at a word, at most 40 characters, with "..." when cut
 - Daily limit: 5 reads per person per local day (app\_config.aiReadsPerDay). Past the limit nothing is sent; the moment is saved and Reflect shows "You've used today's reads. Your moment is saved; try again tomorrow."
 - Safety: if the moment describes self-harm, a crisis or danger (or the request is declined), no function analysis is returned. The moment is saved, never gets a read, and shows "This sounds like a lot to carry. Reflect isn't the right tool for this moment. Please reach out to someone you trust or a professional."

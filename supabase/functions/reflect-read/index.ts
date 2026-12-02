@@ -18,8 +18,10 @@ ${FUNCTIONS.map((f) => `- ${f} (${FUNCTION_NAMES[f]})`).join('\n')}
 
 Write a short, kind read of which functions were in play. It is a lens, not a verdict:
 - Pick one to three functions that clearly show up in what they wrote. Mark each Strong, Moderate or Light by how much it drove the moment. Include the one that got little attention when it matters (Light).
-- One line per function, in plain words, second person, about what they did in this moment. No jargon, no diagnosis, no judgement of character, no scores or stages.
-- "try_next_time": one small, concrete thing to try next time in a similar moment, one or two sentences.
+- One line per function: a single short sentence of at most 12 words, in plain words, second person, about what they did in this moment. No jargon, no diagnosis, no judgement of character, no scores or stages.
+  Example: "You broke the problem down quickly and looked for the flaw."
+- "try_next_time": one small, concrete thing to try next time in a similar moment, at most 25 words.
+  Example: 'Before offering a fix, ask "What would help most right now?" Then listen for one full minute.'
 - "title": a short past-tense summary of the moment, sentence case, at most 40 characters, no period.
 - Use only what they wrote; do not invent details.
 - Set "safety" to true if the moment describes self-harm, suicidal thoughts, a crisis, abuse, or someone in danger. When safety is true the rest is discarded.
@@ -117,7 +119,7 @@ Deno.serve(async (req) => {
     return json({
       status: 'ok',
       read: {
-        title: clean(read.title).replace(/\.$/, '').slice(0, 60),
+        title: clean(read.title).replace(/\.$/, '').slice(0, 40),
         functions: read.functions.map((f) => ({ code: f.code, strength: f.strength, line: clean(f.line) })),
         try_next_time: clean(read.try_next_time),
       },

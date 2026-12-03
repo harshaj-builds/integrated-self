@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
-import { sendMagicLink } from '@/auth';
+import { isReviewEmail, sendMagicLink, signInWithReviewPassword } from '@/auth';
+import { afterSignIn } from '@/onboarding/flow';
 import { Button, PlaceholderScreen } from '@/components';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -28,6 +29,9 @@ export default function EmailSignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
+  const [password, setPassword] = useState('');
+  // App Review demo accounts only (docs/spec.md "Reviewer sign-in"); every other email is unchanged.
+  const review = isReviewEmail(email);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -45,6 +49,20 @@ export default function EmailSignIn() {
       setWait(RESEND_SECONDS);
     } catch (e) {
       setSent(false);
+      setError(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signInReview() {
+    if (busy || !password) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithReviewPassword(email, password);
+      router.replace(await afterSignIn());
+    } catch (e) {
       setError(friendlyError(e));
     } finally {
       setBusy(false);
@@ -69,7 +87,26 @@ export default function EmailSignIn() {
         placeholderTextColor={colors.textSecondary}
         editable={!busy}
       />
-      {sent ? (
+      {review ? (
+        <TextInput
+          value={password}
+          onChangeText={(t) => {
+            setPassword(t);
+            setError(null);
+          }}
+          style={styles.input}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="password"
+          accessibilityLabel="Password"
+          placeholder="Password"
+          placeholderTextColor={colors.textSecondary}
+          editable={!busy}
+          onSubmitEditing={signInReview}
+        />
+      ) : null}
+      {sent && !review ? (
         <Text style={styles.sent} accessibilityLiveRegion="polite">
           {COPY.sent}
         </Text>
@@ -79,12 +116,16 @@ export default function EmailSignIn() {
           {error}
         </Text>
       ) : null}
-      <Button
-        label={wait > 0 ? `Continue with email (${wait})` : 'Continue with email'}
-        onPress={send}
-        disabled={busy || wait > 0 || !email.includes('@')}
-        style={busy || wait > 0 || !email.includes('@') ? { opacity: 0.5 } : undefined}
-      />
+      {review ? (
+        <Button label="Sign in" onPress={signInReview} loading={busy} disabled={busy || !password} style={busy || !password ? { opacity: 0.5 } : undefined} />
+      ) : (
+        <Button
+          label={wait > 0 ? `Continue with email (${wait})` : 'Continue with email'}
+          onPress={send}
+          disabled={busy || wait > 0 || !email.includes('@')}
+          style={busy || wait > 0 || !email.includes('@') ? { opacity: 0.5 } : undefined}
+        />
+      )}
       <Button label="Back" variant="secondary" onPress={() => router.back()} />
     </PlaceholderScreen>
   );

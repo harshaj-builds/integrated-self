@@ -1,5 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -8,8 +8,9 @@ import { BackLink, Button, ErrorView, InfoBox, LoadingView, Screen, SettingsGrou
 import { flush, pendingCount } from '@/lib/queue';
 import { useAsync } from '@/lib/useAsync';
 import { loadSettings, setFollowup, setName, setReminder } from '@/settings/data';
+import { appVersion, FEEDBACK_COPY, openFeedbackDraft } from '@/settings/feedback';
 import { sendTestCrash } from '@/telemetry/crash';
-import { colors, fonts, radius, spacing, type } from '@/theme';
+import { colors, fonts, minTapTarget, radius, spacing, type } from '@/theme';
 
 const toDate = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -127,6 +128,7 @@ export default function Settings() {
               Alert.alert(id ? `Sent to Sentry: ${id.slice(0, 8)}` : 'Sentry is not set up (no DSN in app.json)');
             }}
           />
+          <SettingsRow label="Stage replay" onPress={() => router.push('/dev/stages' as Href)} />
         </SettingsGroup>
       ) : null}
 
@@ -135,6 +137,16 @@ export default function Settings() {
           Cognitive functions are a lens for self-reflection, not a clinical or scientific measure. If you are struggling, a professional or someone you trust can help more than an app.
         </Text>
       </InfoBox>
+
+      {/* Long press opens a feedback mail draft (hidden action, docs/spec.md "Settings"). */}
+      <Pressable
+        onLongPress={async () => {
+          if (!(await openFeedbackDraft())) Alert.alert(FEEDBACK_COPY.noMailTitle, FEEDBACK_COPY.noMail, [{ text: FEEDBACK_COPY.ok }]);
+        }}
+        style={styles.version} accessibilityHint={FEEDBACK_COPY.versionHint}
+      >
+        <Text style={styles.versionText}>{FEEDBACK_COPY.version(appVersion().version, appVersion().build)}</Text>
+      </Pressable>
 
       <Sheet visible={sheet === 'name'} title="Your name" onClose={() => setSheet(null)}>
         <TextInput
@@ -166,6 +178,8 @@ const styles = StyleSheet.create({
   initial: { fontFamily: fonts.serifRegular, fontSize: type.title - 2, color: colors.primary },
   name: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge + 2, color: colors.text },
   edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  version: { minHeight: minTapTarget, alignItems: 'center', justifyContent: 'center' },
+  versionText: { fontFamily: fonts.body, fontSize: type.small, color: colors.textSecondary },
   editText: { fontFamily: fonts.bodySemiBold, fontSize: type.bodyLarge, color: colors.primary },
   input: {
     minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.card,

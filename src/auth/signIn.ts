@@ -5,6 +5,7 @@ import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/goo
 import { supabase } from '@/db/client';
 import { clearLocal } from '@/onboarding/store';
 import { ensureUserRow } from './profile';
+import { isReviewEmail } from './review';
 
 /** Deep link the magic link returns to. Add this exact URL in Supabase redirect URLs. */
 export const AUTH_CALLBACK_URL = Linking.createURL('auth/callback', { scheme: 'integratedself' });
@@ -100,6 +101,15 @@ export async function sendMagicLink(email: string, typedName?: string): Promise<
       data: typedName?.trim() ? { full_name: typedName.trim() } : undefined,
     },
   });
+  if (error) throw error;
+}
+
+// ---- App Review demo accounts ------------------------------------------------
+
+/** Password sign-in, for the demo accounts only. Every other email uses the magic link. */
+export async function signInWithReviewPassword(email: string, password: string): Promise<void> {
+  if (!isReviewEmail(email)) throw new Error('Password sign-in is only for the review accounts.');
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw error;
 }
 

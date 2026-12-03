@@ -118,6 +118,12 @@ The type choice and baseline happen before sign-in, so they live on the device u
 - If the person never signs in, the local answers are deleted after 30 days
 - All local onboarding data is cleared after a successful upload and on sign-out
 
+### Reviewer sign-in (App Review demo accounts)
+
+- Two demo accounts exist for App Review: demo+review@integratedself.app and demo2+review@integratedself.app. Both are marked is\_demo and are seeded by scripts/seed-demo-user.ts with the same mid-journey state (INTP, onboarding complete, readings, a past and a current experiment, resets, saved moments). Their passwords are kept in supabase/.env.local (DEMO\_ACCOUNT\_PASSWORD, DEMO2\_ACCOUNT\_PASSWORD) and given to Apple in App Review Information
+- On the email sign-in screen, when the typed email is exactly one of those two addresses (spaces trimmed, case ignored), a "Password" field and a "Sign in" button replace "Continue with email" and the magic link. Sign-in uses the password; a wrong password shows the error the server returns
+- Every other email works exactly as before: the magic link only, no password field. No other account can sign in with a password from the app
+
 ## Type finder
 
 The quick finder ("Not sure of my type") asks 16 two-option questions and returns a best-guess type, never a verdict.
@@ -535,7 +541,7 @@ Every outside service that receives any data, checked against the code on Dec 2,
 | Sentry | Crash and error reports as in "Privacy: crash reports and usage data", with the internal user id. sendDefaultPii is off | Find and fix crashes | Always on |
 | PostHog | The events in "Usage data (PostHog)", the internal user id and SDK device fields; GeoIP off | Understand which features are used | Only after "Share anonymous usage data" is turned on |
 | GitHub Pages | Website and invitee page requests: IP address and browser details in GitHub's server logs. The invite token is after # and is never sent | Hosts integratedself.app and the invitee form | Always on for site visitors |
-| Namecheap | DNS for integratedself.app and email forwarding: messages sent to support@integratedself.app pass through Namecheap to the owner's inbox | Domain and support email | Always on for support email |
+| Namecheap | DNS for integratedself.app and email forwarding: messages sent to support@integratedself.app pass through Namecheap to the owner's inbox; feedback emails sent from the app (Settings, long press on the version line) pass through the same forwarding | Domain and support email | Always on for support email |
 | Expo / EAS | App source code, build configuration and build secrets (SENTRY_AUTH_TOKEN). No user data: the app uses no expo-updates and no Expo push service | Builds and submits the iOS app | Build time only |
 
 Not used: advertising SDKs, tracking across apps or websites, location, contacts, photos, health data, data brokers.
@@ -550,7 +556,13 @@ Not used: advertising SDKs, tracking across apps or websites, location, contacts
 - The lens card: "Cognitive functions are a lens for self-reflection, not a clinical or scientific measure. If you are struggling, a professional or someone you trust can help more than an app."
 - "Log out", "Delete account"
 - Not in v1: the 988 row (no 988 rows anywhere) and "Experiment length" (experiments stay 7 days, set by app\_config)
-- Development builds only: a "Send test crash" row that sends a test error to Sentry. Never in preview or App Store builds
+- Development builds only: a "Send test crash" row that sends a test error to Sentry, and a "Stage replay" row that opens the stage replay screen. Never in preview or App Store builds
+- Below the lens card, in small grey text: the version line "Version <version> (<build>)", for example "Version 1.0.0 (12)". Version and build are read from the app at runtime, never hard-coded
+- A long press on the version line (a hidden action) opens a mail draft to support@integratedself.app. VoiceOver hint on the version line: "Double-tap and hold to send feedback"
+  - Subject: "Integrated Self feedback"
+  - Body: three empty lines, then "App version: <version>", "Build: <build>", "Device: <device marketing name, e.g. iPhone 15 Pro>", "iOS: <iOS version>". Nothing else: no user id, name, email or type
+  - If no mail app is set up: alert "Can't open Mail", "No mail app is set up. You can write to support@integratedself.app.", one button "OK"
+- Stage replay (development builds only, app/dev/stages.tsx): replays the signed-in account's readings, or pasted readings rows from beta data, through the engine's stage rule and lists every reading, the event (initial, none, pending, waiting, cancelled, moved) and why, with the stage the database holds for comparison. Developer-facing wording, not app copy
 - Edit name: sheet "Your name" (up to 40 characters), "Save", "Cancel"
 - Daily reminder: sheet "Daily reminder" with the time picker, "Save" (turns reminders on at that time) and, while on, "Turn off reminders". "Not now" in onboarding also turns them off. While off, no daily reminder is scheduled
 - Your type: the onboarding type grid ("Which type are you?", "Continue"), then "Change your type to <TYPE>?" with "Your wheel, path and focus will be rearranged around the new type. Your scores stay.", "Change type" and "Cancel". Focus is recomputed at once (no 14-day minimum) and applies from the next week's experiment; a "type changed" marker is stored for the wheel history

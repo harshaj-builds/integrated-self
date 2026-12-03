@@ -50,3 +50,8 @@ Expo (SDK 58) + TypeScript strict + Expo Router. iOS first; Android must keep bu
 - Public values live in `app.json` (`extra.sentryDsn`, `extra.posthogKey`, `extra.posthogHost`, and the Sentry plugin's `organization`). `SENTRY_AUTH_TOKEN` is an EAS secret, used only for the source map upload during builds.
 - Local native builds (xcodebuild, `expo run:ios`) have no auth token: set `SENTRY_DISABLE_AUTO_UPLOAD=true`.
 
+## Release
+
+- `eas.json` production: `environment: production`, remote build numbers with auto-increment. EAS cloud builds do not get `.env`: the `EXPO_PUBLIC_` values live in the EAS production environment (`eas env:list --environment production`); when `.env` changes, update them there too.
+- App Review demo accounts: demo+review@ and demo2+review@integratedself.app, seeded with `npm run seed:demo -- --confirm-demo`; passwords in `supabase/.env.local`. Only these two emails get a password field (`src/auth/review.ts`).
+- Dev-only screens (`app/dev/`) must redirect away unless `__DEV__`.

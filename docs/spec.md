@@ -520,6 +520,26 @@ Reflect is optional. A read is a lens, not a verdict, and never changes a score.
 - The only identity is the internal user id, set once the person is signed in. No name, email or other person properties
 - Not collected: autocapture of taps or screens, screen names, app open and close events, session replay, error tracking, feature flags, surveys
 
+## Third parties
+
+Every outside service that receives any data, checked against the code on Dec 2, 2026. The privacy policy (integratedself.app/privacy.html) and the App Store privacy answers (docs/app-store/privacy-answers.md) are built from this list; update all three together.
+
+| Service | What it receives | Why | On |
+| --- | --- | --- | --- |
+| Supabase (database, Auth, Edge Functions, Storage) | Everything in "Inputs and data model": name, type and how it was set, answers, readings, tries, check-ins, resets, saved moments and reads, invites (invitee first name, relationship), peer answers, AI consent, reminder settings and time zone. Auth: email, sign-in provider and its account id; for Google also the name and profile photo link Google returns. Apple refresh token (server only, for revocation). Export files (private bucket). Request logs with IP address and device details for app calls and invitee form submissions | Stores and syncs the account; runs scoring, exports, deletion, invites and AI reads | Always on |
+| Supabase built-in email | The email address a magic link is sent to | Email sign-in | Only for email sign-in. Replace with a custom SMTP sender before external testers, then add that sender here |
+| Apple | Sign in with Apple: Apple returns the Apple account id and an email (or private relay address) and name. On account deletion, the Apple refresh token is sent to Apple to revoke it. Notifications are scheduled on the phone; no push token is created and nothing goes through Apple's push service | Sign-in, account deletion (Guideline 5.1.1(v)), reminders | Sign in with Apple only if chosen; reminders only if turned on |
+| Google (Sign-In) | Google returns the Google account id, email, name and profile photo link (default scopes) | Sign-in | Only if chosen |
+| Google (Fonts) | The invitee web form loads Inter and Source Serif 4 from fonts.googleapis.com and fonts.gstatic.com, so Google receives each invitee's IP address and browser details | Web form typography | Every invitee page view. Self-hosting the two fonts would remove this |
+| Anthropic | The moment's text and its kind, nothing else (see "Privacy: AI reads") | Writes the AI read | Only after AI reads are allowed, at most 5 a day |
+| Sentry | Crash and error reports as in "Privacy: crash reports and usage data", with the internal user id. sendDefaultPii is off | Find and fix crashes | Always on |
+| PostHog | The events in "Usage data (PostHog)", the internal user id and SDK device fields; GeoIP off | Understand which features are used | Only after "Share anonymous usage data" is turned on |
+| GitHub Pages | Website and invitee page requests: IP address and browser details in GitHub's server logs. The invite token is after # and is never sent | Hosts integratedself.app and the invitee form | Always on for site visitors |
+| Namecheap | DNS for integratedself.app and email forwarding: messages sent to support@integratedself.app pass through Namecheap to the owner's inbox | Domain and support email | Always on for support email |
+| Expo / EAS | App source code, build configuration and build secrets (SENTRY_AUTH_TOKEN). No user data: the app uses no expo-updates and no Expo push service | Builds and submits the iOS app | Build time only |
+
+Not used: advertising SDKs, tracking across apps or websites, location, contacts, photos, health data, data brokers.
+
 ## Settings copy
 
 ### Settings (docs/mockups/Settings.png)
